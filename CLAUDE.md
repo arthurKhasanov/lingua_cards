@@ -84,11 +84,17 @@
 - при рефакторинге существующей фичи под общую структуру;
 - когда непонятно, куда положить bloc / repository / DTO / виджет.
 
-Порядок заведения фичи:
-1. Вызвать скилл `feature-structure-clean-code-builder`.
-2. Скелет: `~/.claude/skills/feature-structure-clean-code-builder/scripts/scaffold_feature.sh lib/features <feature_name>` (идемпотентен).
-3. Наполнить слои: domain → application → infrastructure → presentation, в этом порядке.
-4. Создать `lib/features/<feature>/FEATURE.md` финальным шагом (см. раздел Feature docs выше).
+Порядок заведения фичи — **строго в этом порядке, шаг 1 не пропускается**:
+
+1. **Спек фичи в `01_product`.** Пока в `docs/01_product/outputs/` нет спека этой фичи (поведение, правила, краевые случаи, границы), фича не заводится и код не пишется. Спека нет — идём писать спек, а не код.
+2. **Экраны и токены в `02_design`** — если у фичи есть UI. Верстать «на глаз», а потом подгонять под токены, дороже, чем описать экран заранее.
+3. **Билд-слайс в `03_engineering/outputs/slices/NN_<name>.md`** — раскладка файлов, шаги, приёмка, проверка. Слайс ссылается на спеки из шагов 1–2, а не пересказывает их.
+4. Вызвать скилл `feature-structure-clean-code-builder`.
+5. Скелет: `~/.claude/skills/feature-structure-clean-code-builder/scripts/scaffold_feature.sh lib/features <feature_name>` (идемпотентен).
+6. Наполнить слои: domain → application → infrastructure → presentation, в этом порядке.
+7. Создать `lib/features/<feature>/FEATURE.md` финальным шагом (см. раздел Feature docs выше).
+
+Если пришла просьба «сделай фичу X», а спека нет — **не начинать код**. Сказать, что фича не проспецифицирована, и предложить сначала спек. Единственное исключение — явное «пропусти спек, кодь сразу» от основателя; такое отступление записывается в `docs/_core/decisions.md`.
 
 Контейнер фич в этом проекте — `lib/features/`. Эталонной фичи пока нет; первая собранная становится эталоном, и ссылку на неё нужно добавить сюда.
 

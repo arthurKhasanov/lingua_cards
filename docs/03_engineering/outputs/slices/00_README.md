@@ -43,6 +43,7 @@ docs/03_engineering/SEGMENT.md и docs/03_engineering/outputs/slices/00_README.m
 
 ## Правила (действуют для КАЖДОГО слайса)
 
+- **Спек первичен.** Слайс не пишется, пока у фичи нет спека в `P/` (и экранов в `D/`, если есть UI). Слайс — мост между спеком и кодом, а не замена спека: он ссылается, а не пересказывает. Слайс с пустой секцией «Спеки» в работу не берётся.
 - **Архитектура.** Clean Architecture + BLoC, полные правила — в `CLAUDE.md`, секция «Структура фич». Скилл `feature-structure-clean-code-builder` вызывается перед заведением новой фичи. Скаффолд: `~/.claude/skills/feature-structure-clean-code-builder/scripts/scaffold_feature.sh lib/features <feature_name>`.
 - **Границы слоёв.** `presentation` не импортирует `infrastructure`. DTO не выходят за пределы `infrastructure`. Импорт между слоями — через `_barrel.dart` слоя.
 - **UI.** Один виджет = один файл. Данные из стейта не прокидываются вниз через конструктор. Никаких `Widget _buildXxx()`.
