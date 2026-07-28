@@ -10,7 +10,9 @@
       "Bash(git commit *)",
       "Bash(flutter devices *)",
       "Bash(cd /Users/arturkhasanov/.claude/skills/mvp-creator && find . -type f | sort && echo \"=== segment-system.md ===\" && cat references/segment-system.md)",
-      "Read(//Users/arturkhasanov/.claude/skills/mvp-creator/**)"
+      "Read(//Users/arturkhasanov/.claude/skills/mvp-creator/**)",
+      "Bash(cd ~/.claude/skills/feature-structure-clean-code-builder && echo \"===== SKILL.md =====\" && cat SKILL.md && echo \"===== structure.md =====\" && cat references/structure.md)",
+      "Read(//Users/arturkhasanov/.claude/skills/feature-structure-clean-code-builder/**)"
     ]
   }
 }

@@ -74,6 +74,56 @@
 
 ---
 
+## Структура фич (Flutter, Clean Architecture + BLoC)
+
+Полные правила, дерево папок и шаблоны кода — скилл `feature-structure-clean-code-builder`
+(`~/.claude/skills/feature-structure-clean-code-builder/`).
+
+**Вызывать скилл обязательно:**
+- при заведении каждой новой фичи — **до** написания первой строки кода фичи;
+- при рефакторинге существующей фичи под общую структуру;
+- когда непонятно, куда положить bloc / repository / DTO / виджет.
+
+Порядок заведения фичи:
+1. Вызвать скилл `feature-structure-clean-code-builder`.
+2. Скелет: `~/.claude/skills/feature-structure-clean-code-builder/scripts/scaffold_feature.sh lib/features <feature_name>` (идемпотентен).
+3. Наполнить слои: domain → application → infrastructure → presentation, в этом порядке.
+4. Создать `lib/features/<feature>/FEATURE.md` финальным шагом (см. раздел Feature docs выше).
+
+Контейнер фич в этом проекте — `lib/features/`. Эталонной фичи пока нет; первая собранная становится эталоном, и ссылку на неё нужно добавить сюда.
+
+Скелет (полное дерево — в `references/structure.md` скилла; `_barrel.dart` в каждой папке-контейнере):
+
+```
+lib/features/<feature>/
+├── FEATURE.md                  ← живой доклад по фиче, обновляется вместе с кодом
+├── domain/                     entity/ · value_object/ · error/ · helpers/
+├── application/                repository/<feature>_repository.dart  (abstract interface class)
+├── infrastructure/             dto/http/<operation>/{request,response}/ · dto/json/ · repository/…_impl.dart
+└── presentation/
+    ├── controller/bloc/<feature>/   <feature>_bloc.dart + part: _event · _state · _side_effect
+    └── view/
+        ├── model/              view models: стейт → данные для UI
+        └── widget/             <feature>_page.dart (DI + стартовое событие)
+                                <feature>_content.dart (листенеры + композиция)
+                                list/ · card/ · app_bar/ · states/ · listener/ …
+```
+
+Именование: имя файла = snake_case имени главного класса. `<Feature>Bloc`, `<Feature>LoadedState`, `<Feature>RefreshEvent`, `<Feature>OnFailureSideEffect`, `<Feature>Repository` / `…Impl`, `<Operation>HttpRequestDTO`, `<Model>ViewModel`.
+
+Действует всегда, даже когда скилл не подгружен:
+
+- **Слои.** `domain` (чистый Dart, без Flutter) → `application` (интерфейсы репозиториев) → `infrastructure` (DTO + реализации) и `presentation` (bloc + view). `presentation` **не** импортирует `infrastructure`; DTO не выходят за пределы `infrastructure`, маппинг в сущности живёт в самом DTO (`toEntity`). В каждой папке — `_barrel.dart`, импорт между слоями через барел слоя.
+- **Один виджет = один файл.** Страница и `*_content` — только композиция. Никаких `Widget _buildXxx()`: блок разметки выносится в отдельный виджет, а не в метод. Приватный `_Foo` допустим только у единственного родителя и до ~40 строк.
+- **Данные из стейта не прокидываются в дочерние виджеты через конструктор.** У каждого мелкого виджета свой `BlocBuilder` / `BlocSelector`. Через конструктор — только конфиг (цвета, флаги, коллбэки) и данные не из блока (аргументы навигации). Маппинг «стейт → данные для UI» — во view-model (`presentation/view/model/`), не в `build()`.
+- **Bloc, а не Cubit.** События и состояния — `sealed ... extends Equatable`, конкретные состояния — `final class`. Общие для всех состояний данные — в базовом классе стейта. Одноразовые эффекты (снекбар, навигация, диалог) — через side effect, не через флаги в стейте.
+- **Transformer указывается явно** у каждого `on<Event>`, который ходит в сеть или в хранилище: `droppable()` — загрузка, пагинация, refresh, сабмит; `restartable()` — поиск и фильтры; `sequential()` — очередь мутаций. Дефолтный `concurrent()` молча не подразумевается.
+- Для pull-to-refresh и пагинации событие несёт `Completer<void>?`, который завершается во **всех** ветках обработчика, включая ранние `return`.
+- Долгий `await` в обработчике — `if (isClosed) return;` перед `emit`.
+- Папки «на будущее» не создаются: нет bottom sheet — нет папки `bottom_sheet/`.
+
+---
+
 ## File rules
 
 1. Один файл — одна тема. Не смешивать исследование, решения и задачи.

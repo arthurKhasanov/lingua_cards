@@ -22,6 +22,7 @@
 ## Key decisions made here
 
 - [2026-07-28] Git заведён до кода — история коммитов входит в сдаваемый артефакт (`docs/_core/decisions.md`)
+- [2026-07-28] Структура фичи — Clean Architecture + BLoC по скиллу `feature-structure-clean-code-builder`; скилл вызывается перед каждой новой фичей. Влечёт `flutter_bloc`, `bloc_concurrency`, `equatable`
 
 ## Outputs
 
