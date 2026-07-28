@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(ls -la /Users/arturkhasanov/Documents/Development/pets/lingua_cards 2>&1 | head -50; echo \"---CLAUDE---\"; ls -la /Users/arturkhasanov/.claude/ 2>&1 | head -30)",
+      "Read(//Users/arturkhasanov/.claude/**)",
+      "Bash(flutter --version)",
+      "Read(//Users/arturkhasanov/.claude/skills/**)",
+      "Bash(git init *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(flutter devices *)"
+    ]
+  }
+}
