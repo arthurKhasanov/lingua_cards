@@ -10,6 +10,8 @@ linux/flutter/ephemeral/
 windows/flutter/ephemeral/
 pubspec.lock
 *.g.dart
+*.gr.dart
+*.config.dart
 *.freezed.dart
 *.mocks.dart
 *.png

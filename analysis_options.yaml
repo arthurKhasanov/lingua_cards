@@ -9,6 +9,8 @@ analyzer:
     invalid_annotation_target: ignore
   exclude:
     - "**/*.g.dart"
+    - "**/*.gr.dart"
+    - "**/*.config.dart"
     - "**/*.freezed.dart"
     - "**/*.mocks.dart"
 
