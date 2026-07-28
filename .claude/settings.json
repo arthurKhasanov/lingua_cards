@@ -30,7 +30,10 @@
       "Bash(git checkout -b *)",
       "Bash(flutter analyze *)",
       "Bash(cd ~/.claude/skills/mvp-creator && echo \"===== slices-readme =====\" && cat assets/templates/slices-readme.template.md && echo \"===== build-slices.md \\(head\\) =====\" && head -120 references/build-slices.md)",
-      "Bash(git checkout *)"
+      "Bash(git checkout *)",
+      "Read(//Users/arturkhasanov/.claude/skills/feature-structure-clean-code-builder/scripts/**)",
+      "Bash(~/.claude/skills/feature-structure-clean-code-builder/scripts/scaffold_feature.sh /private/tmp/claude-501/-Users-arturkhasanov-Documents-Development-pets-lingua-cards/97623329-c3d6-47a8-bed1-6f1bd89881e9/scratchpad/probe deck_review)",
+      "Bash(echo \"exit=$?\")"
     ]
   },
   "hooks": {

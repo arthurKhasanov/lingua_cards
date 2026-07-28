@@ -92,7 +92,8 @@
 4. Вызвать скилл `feature-structure-clean-code-builder`.
 5. Скелет: `~/.claude/skills/feature-structure-clean-code-builder/scripts/scaffold_feature.sh lib/features <feature_name>` (идемпотентен).
 6. Наполнить слои: domain → application → infrastructure → presentation, в этом порядке.
-7. Создать `lib/features/<feature>/FEATURE.md` финальным шагом (см. раздел Feature docs выше).
+7. **Подчистить скелет:** `tool/prune_feature_skeleton.sh lib/features/<feature_name>`. Скаффолд создаёт папки под все возможные случаи (`value_object`, `helpers`, `dto/http`, `dto/json`, `widget/list/states`); скрипт удаляет те, где не оказалось ни одного файла, и вычищает битые `export` из барелей. Запускать **после** наполнения слоёв — если запустить сразу после скаффолда, снесёт весь скелет.
+8. Создать `lib/features/<feature>/FEATURE.md` финальным шагом (см. раздел Feature docs выше).
 
 Если пришла просьба «сделай фичу X», а спека нет — **не начинать код**. Сказать, что фича не проспецифицирована, и предложить сначала спек. Единственное исключение — явное «пропусти спек, кодь сразу» от основателя; такое отступление записывается в `docs/_core/decisions.md`.
 
