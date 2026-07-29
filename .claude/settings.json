@@ -37,7 +37,8 @@
       "Bash(ls ~/.claude/CLAUDE.md 2>&1 | head -2; echo \"--- memory ---\"; ls -la ~/.claude/projects/-Users-arturkhasanov-Documents-Development-pets-lingua-cards/memory/ 2>&1 | head; echo \"--- размеры ---\"; wc -l CLAUDE.md docs/_core/*.md docs/*/SEGMENT.md docs/03_engineering/outputs/slices/00_README.md 2>&1; echo \"--- handoffs/outputs ---\"; find docs -type d -empty | sort)",
       "Bash(cat ~/.claude/skills/mvp-creator/assets/templates/handoff.template.md)",
       "Read(//Users/arturkhasanov/.claude/skills/mvp-creator/assets/templates/**)",
-      "Bash(gh auth *)"
+      "Bash(gh auth *)",
+      "Bash(python3 -)"
     ]
   },
   "hooks": {

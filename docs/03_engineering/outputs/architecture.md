@@ -1,22 +1,22 @@
 # Architecture
 
-**Дата:** 2026-07-28
+**Ревизия:** 2026-07-29. Заменяет редакцию от 2026-07-28 (модули `study_session`/`cards`/`progress`, состояние сессии в памяти). Причина — `docs/_core/decisions.md` 2026-07-29, БОЛЬШОЕ ИЗМЕНЕНИЕ.
 **Критерий решений:** расширяемость без переписывания (`docs/_core/vision.md`). Ограничитель: абстракция без правдоподобной второй реализации не заводится.
-**Стек:** `03_engineering/outputs/tech_stack.md`. **Поведение:** `01_product/outputs/product_spec.md`. **Имена сущностей:** `docs/_core/glossary.md`.
+**Стек:** `tech_stack.md`. **Поведение:** `01_product/outputs/product_spec.md`. **Имена сущностей:** `docs/_core/glossary.md`.
 
 ## Содержание
 
 - [1. Карта верхнего уровня](#1-карта-верхнего-уровня)
 - [2. Правила зависимостей](#2-правила-зависимостей)
-- [3. Где живёт состояние сессии](#3-где-живёт-состояние-сессии)
-- [4. Модуль study_session](#4-модуль-study_session)
-- [5. Модули cards и progress](#5-модули-cards-и-progress)
+- [3. Как модули делят состояние](#3-как-модули-делят-состояние)
+- [4. Модуль vocabulary](#4-модуль-vocabulary)
+- [5. Модули home и study](#5-модули-home-и-study)
 - [6. core](#6-core)
 - [7. Ошибки и Result](#7-ошибки-и-result)
 - [8. DI](#8-di)
-- [9. Роутинг](#9-роутинг)
+- [9. Роутинг и переход колодой](#9-роутинг-и-переход-колодой)
 - [10. Локализация](#10-локализация)
-- [11. Данные: JSON → Hive](#11-данные-json--hive)
+- [11. Хранилище и сидирование](#11-хранилище-и-сидирование)
 - [12. Тесты](#12-тесты)
 - [13. Как добавить новую фичу](#13-как-добавить-новую-фичу)
 
@@ -26,152 +26,157 @@
 
 ```
 lib/
-├── main.dart                  инициализация Hive → DI → runApp
+├── main.dart                  Hive → DI → runApp
 ├── core/
 │   ├── app.dart               MaterialApp.router, тема, локализации
-│   ├── di/                    инициализация get_it + injectable
+│   ├── di/                    get_it + injectable
 │   ├── router/                AppRouter (auto_route)
-│   ├── theme/                 AppTheme + токены (цвет, типографика, spacing, длительности)
+│   ├── theme/                 AppTheme + токены
 │   ├── error/                 Failure + Result<T>
-│   ├── l10n/                  ARB и сгенерированные локализации
-│   └── extensions/            BuildContext: доступ к теме, токенам, текстам
+│   ├── l10n/                  ARB + сгенерированные локализации
+│   └── extensions/            BuildContext: тема, токены, тексты
 └── features/
-    ├── study_session/         ЯДРО, без UI: сущности, правила, репозитории
-    ├── cards/                 экран карточек
-    └── progress/              экран прогресса
+    ├── vocabulary/            ЯДРО без UI: слова, пулы, прогресс, раунд, стрик
+    ├── home/                  экран хоума: три числа + колода-вход
+    └── study/                 экран раунда: карты, шарики, итог
 ```
 
-`core` — инфраструктура приложения, не бизнес-логика. Как только в `core` захочется положить правило про стрик — это ошибка, правило живёт в `study_session/domain`.
+`core` — инфраструктура приложения, не бизнес-логика. Правило про пять правильных ответов не имеет права оказаться в `core`: оно живёт в `vocabulary/domain`.
 
 ## 2. Правила зависимостей
 
 | Кто | Может импортировать | Не может |
 |---|---|---|
-| `<feature>/domain` | ничего, кроме `core/error` | Flutter, Hive, другие фичи |
+| `<feature>/domain` | `core/error` | Flutter, Hive, другие фичи |
 | `<feature>/application` | свой `domain`, `core/error` | `infrastructure`, Flutter |
 | `<feature>/infrastructure` | свой `domain`, свой `application`, `core` | `presentation` любой фичи |
-| `<feature>/presentation` | свой `domain` и `application`, `domain`/`application` чужой фичи, `core` | **любой `infrastructure`**, включая свой |
-| `core` | ничего из `features/` | всё в `features/` |
+| `<feature>/presentation` | свой `domain`/`application`, `domain`/`application` чужой фичи, `core` | **любой `infrastructure`**, включая свой |
+| `core` | — | всё в `features/` |
 
-Ключевое следствие: `cards` и `progress` зависят от `study_session/domain` и `study_session/application`, но **никогда** от `study_session/infrastructure`. Подмена реализации репозитория — правка одной регистрации в DI, экраны об этом не знают.
+`home` и `study` зависят от `vocabulary/domain` и `vocabulary/application`, никогда от `vocabulary/infrastructure`. Подмена хранилища — правка одной регистрации в DI.
 
-Импорт между слоями — через `_barrel.dart` слоя.
+## 3. Как модули делят состояние
 
-## 3. Где живёт состояние сессии
-
-Главное архитектурное решение проекта. Два экрана считают числа по одним и тем же ответам: стрик виден на карточках, статистика — на прогрессе.
-
-**Решение:** состояние сессии живёт в `study_session`, за интерфейсом `StudySessionRepository`, реализация — in-memory. Оба блока подписаны на его поток.
+Два экрана смотрят на одни и те же пулы: `study` их меняет, `home` показывает. Оба обращаются к `vocabulary` через интерфейсы в `application`.
 
 ```
-        ┌──────────────────────┐        ┌────────────────────────┐
-        │   CardsBloc          │        │   ProgressBloc         │
-        │  (features/cards)    │        │ (features/progress)    │
-        └──────────┬───────────┘        └───────────┬────────────┘
-                   │  watch() / submitAnswer()      │  watch()
-                   ▼                                ▼
-        ┌───────────────────────────────────────────────────────┐
-        │  StudySessionRepository        (application, интерфейс)│
-        └───────────────────────────┬───────────────────────────┘
-                                    │
-        ┌───────────────────────────▼───────────────────────────┐
-        │  InMemoryStudySessionRepository   (infrastructure)     │
-        │  держит StudySession, отдаёт Stream<StudySession>      │
-        └───────────────────────────────────────────────────────┘
+   ┌────────────────────┐              ┌─────────────────────┐
+   │     HomeBloc       │              │     StudyBloc       │
+   │  (features/home)   │              │  (features/study)   │
+   └─────────┬──────────┘              └──────────┬──────────┘
+             │ watchStats()                       │ startRound()
+             │                                    │ submitAnswer()
+             ▼                                    ▼
+   ┌──────────────────────────────────────────────────────────┐
+   │  WordPoolRepository · StreakRepository   (application)    │
+   │  + use case StartRound · SubmitAnswer                     │
+   └────────────────────────────┬─────────────────────────────┘
+                                │
+   ┌────────────────────────────▼─────────────────────────────┐
+   │  HiveWordPoolRepository · HiveStreakRepository            │
+   │  (infrastructure) — отдают Stream, пишут после ответа     │
+   └──────────────────────────────────────────────────────────┘
 ```
 
-**Почему не одним блоком над обеими вкладками.** Тогда `cards` и `progress` перестали бы быть независимыми модулями: любой новый экран, которому нужна статистика, тянул бы за собой блок карточек. Репозиторий с потоком даёт ту же общую истину, но без связи между экранами.
+**Почему через поток, а не через возврат на хоум с параметром.** Хоум должен показывать актуальные числа независимо от того, откуда пользователь пришёл. Поток из репозитория делает это без связи между модулями: `home` ничего не знает про `study`. Экран лидерборда или истории подпишется на тот же поток, не тронув существующее.
 
-**Почему не два независимых блока со своими копиями.** Две копии одного счётчика расходятся — это вопрос времени, а не вероятности.
+**Состояние текущего раунда живёт в `StudyBloc`** и никуда не сохраняется: ТЗ не требует возобновления раунда, а прогресс по словам и рекорд пишутся в хранилище после каждого ответа. Убитое посреди раунда приложение теряет только раунд.
 
-**Проверка на расширяемость.** Появится экран истории или лидерборд — он подписывается на тот же поток, ничего не меняя в существующих. Появится синхронизация с сервером — меняется реализация репозитория.
-
-## 4. Модуль study_session
+## 4. Модуль vocabulary
 
 ```
-features/study_session/
+features/vocabulary/
 ├── domain/
 │   ├── entity/
-│   │   ├── card/                 Card: word, translation, isTranslationCorrect
-│   │   ├── deck/                 Deck: список карточек, текущая позиция, остаток
-│   │   ├── answer/               Answer: card, verdict, isCorrect
-│   │   ├── study_session/        StudySession: deck + сессионная статистика
-│   │   └── all_time_stats/       AllTimeStats: рекорд, суммы верных/неверных
+│   │   ├── word/                  Word: слово + верный перевод
+│   │   ├── study_card/            StudyCard: word + предложенный перевод + isTranslationCorrect
+│   │   ├── word_progress/         WordProgress: wordId + correctCount (0..5)
+│   │   ├── round/                 Round: список карт, позиция, ответы
+│   │   ├── answer/                Answer: card + verdict + isCorrect + didLearnWord
+│   │   └── vocabulary_stats/      VocabularyStats: learned, learning, bestStreak
 │   ├── value_object/
-│   │   ├── verdict/              Verdict: correct | incorrect (суждение пользователя)
-│   │   └── streak/               Streak: current, best; чистые переходы
+│   │   ├── verdict/               Verdict: translationCorrect | translationFalse
+│   │   ├── streak/                Streak: current + best, чистые переходы
+│   │   └── word_pool/             WordPool: unseen | learning | learned
 │   ├── helpers/
-│   │   ├── round_reset_policy.dart   sealed: DeckOnlyReset | FullReset
-│   │   └── accuracy.dart             точность, прочерк при нуле ответов
-│   └── error/study_session/      StudySessionFailure
+│   │   ├── learning_rules.dart    порог 5, прогресс не убывает, условие перехода
+│   │   ├── round_builder.dart     добор до 10, перемешивание, сборка карт
+│   │   └── translation_picker.dart выбор верного/ложного перевода при показе
+│   └── error/vocabulary/          VocabularyFailure
 ├── application/
 │   ├── repository/
-│   │   ├── deck_repository.dart          загрузка колоды
-│   │   ├── study_session_repository.dart состояние сессии + Stream
-│   │   └── all_time_stats_repository.dart чтение и запись за всё время
+│   │   ├── word_source_repository.dart   общий пул из ассета
+│   │   ├── word_pool_repository.dart     три пула + прогресс, Stream
+│   │   └── streak_repository.dart        рекорд, Stream
 │   └── use_case/
-│       ├── submit_answer.dart     сверяет суждение с истиной, двигает сессию, пишет статистику
-│       └── start_round.dart       грузит колоду, тасует, применяет политику сброса
+│       ├── start_round.dart       добор пула → сборка раунда
+│       └── submit_answer.dart     сверка суждения → прогресс → пулы → стрик
 └── infrastructure/
-    ├── dto/json/card/            CardJsonDto: fromJson + toEntity
+    ├── dto/json/word/             WordJsonDto: fromJson + toEntity
     └── repository/
-        ├── deck_repository_impl.dart            Hive + сидирование из ассета
-        ├── in_memory_study_session_repository.dart
-        └── hive_all_time_stats_repository.dart
+        ├── asset_word_source_repository.dart
+        ├── hive_word_pool_repository.dart
+        └── hive_streak_repository.dart
 ```
 
-Папки `presentation` у модуля нет — она удаляется `tool/prune_feature_skeleton.sh`.
+Папки `presentation` у модуля нет — удаляется `tool/prune_feature_skeleton.sh`.
 
-**Правило про use-case:** заводится там, где есть оркестрация нескольких репозиториев или доменных правил. `submitAnswer` трогает сессию и статистику за всё время сразу — use-case оправдан. Простое чтение блок делает через интерфейс репозитория напрямую: пробрасывающий use-case из одной строки — это шум, а не слой.
+**Чистые правила отдельно от оркестрации.** `learning_rules`, `round_builder` и `translation_picker` — чистые функции без зависимостей: их тесты не требуют ни фейков, ни асинхронности. Use-case'ы только связывают их с репозиториями. Это и есть причина, по которой домен здесь стоит отдельным модулем.
 
-**Политика сброса** — `sealed class RoundResetPolicy` с двумя реализациями. Сейчас в DI зарегистрирована `DeckOnlyReset`. Ответ автора ТЗ (`product_spec.md` §8.2) меняет одну строку регистрации, а не код блока. Это прямое требование хендоффа.
+**Случайность инъектируется.** `round_builder` и `translation_picker` принимают `Random` параметром. Иначе тесты недетерминированы, а «50% ложных переводов» непроверяемо.
 
-## 5. Модули cards и progress
+**Правило про use-case:** заводится там, где есть оркестрация. `submitAnswer` трогает прогресс слова, пулы и стрик — оправдан. Простое чтение блок делает через интерфейс репозитория напрямую.
+
+## 5. Модули home и study
 
 ```
-features/cards/presentation/
-├── controller/bloc/cards/     CardsBloc + event/state/side_effect
+features/home/presentation/
+├── controller/bloc/home/
 └── view/
-    ├── model/                 CardViewModel: сущность → данные для UI
+    ├── model/                    HomeStatsViewModel
     └── widget/
-        ├── cards_page.dart    роут-точка: DI блока, стартовое событие
-        ├── cards_content.dart листенеры + композиция
-        ├── card/              карточка, оверлей вердикта
-        ├── streak/            индикатор стрика с анимацией роста
-        └── states/            пустой стейт раунда
+        ├── home_page.dart        роут-точка
+        ├── home_content.dart     композиция
+        ├── stats/                три числа с counter roll-up
+        ├── deck/                 анимированная колода-кнопка «Начать изучение»
+        └── states/               «всё изучено»
 ```
 
 ```
-features/progress/presentation/
-├── controller/bloc/progress/
+features/study/presentation/
+├── controller/bloc/study/        StudyBloc + event/state/side_effect
 └── view/
-    ├── model/                 ProgressViewModel: сессия + за всё время → числа для UI
+    ├── model/                    StudyCardViewModel · RoundResultViewModel
     └── widget/
-        ├── progress_page.dart
-        ├── progress_content.dart
-        ├── stats/             карточки метрик, counter roll-up
-        ├── history/           цепочка ✓/✗
-        └── states/            пустой стейт «ещё нет ответов»
+        ├── study_page.dart       роут-точка
+        ├── study_content.dart    листенеры side effect + композиция
+        ├── card/                 карта, оверлей суждения, обёртка свайпера
+        ├── progress_dots/        10 шариков
+        ├── streak/               стрик и рекорд слева
+        ├── feedback/             смайлик-алерт, конфетти
+        └── states/               итог раунда
 ```
 
-**Событие и transformer.** `CardsAnsweredEvent` обрабатывается с `droppable()`: пока идёт обработка ответа, второй свайп игнорируется — иначе быстрый двойной жест засчитается дважды. То же для рестарта.
+**Transformer'ы.** `StudyAnswerSubmitted` — `droppable()`: пока обрабатывается ответ, второй свайп игнорируется. `StudyRoundRestarted` — тоже `droppable()`.
 
-**Side effect** — хаптика. Она не состояние: если положить её флагом в стейт, придётся сбрасывать флаг, и при любой перестройке она сработает повторно.
+**Side effect'ы, а не флаги в состоянии:** смайлик-алерт, конфетти, хаптика. Флаг в состоянии пришлось бы сбрасывать, и он выстрелил бы повторно на любой перестройке.
 
-**Жест.** `flutter_card_swiper` даёт стопку и распознавание свайпа. Наши — пороги, наклон, оверлей, длительности и обратная связь. Виджет-обёртка изолирует пакет в одном файле: замена свайпера не должна трогать блок.
+**Хаптика на пороге** живёт в виджете жеста, а не в блоке: блок узнаёт об ответе только после отпускания, а отклик нужен в момент пересечения. Виджет отдаёт `onThresholdCrossed`, повторные пересечения дебаунсятся флагом внутри виджета.
+
+**`flutter_card_swiper` изолирован в одном файле** — `card/swipe_card_stack.dart`. Пороги, наклон, оверлей и коллбэки наши. Замена свайпера не должна трогать блок.
 
 ## 6. core
 
-| Папка | Содержимое | Обоснование |
-|---|---|---|
-| `di/` | `injection.dart` + сгенерированный `injection.config.dart`, `@module` для Hive-боксов | Единая точка сборки зависимостей |
-| `router/` | `AppRouter` с `AutoTabsRouter` на две вкладки | Маршруты типизированы, вкладка добавляется одной записью |
-| `theme/` | `AppTheme` + токены: `AppColors`, `AppTypography`, `AppSpacing`, `AppRadii`, `AppDurations` | Ни одного магического числа в виджетах |
-| `error/` | `Failure` (sealed) и `Result<T>` | §7 |
-| `l10n/` | ARB и сгенерированные локализации | §10 |
-| `extensions/` | `BuildContext`: `context.colors`, `context.text`, `context.l10n` | Убирает `Theme.of(context)` из каждого виджета |
+| Папка | Содержимое |
+|---|---|
+| `di/` | `injection.dart` + `injection.config.dart`, `@module` для Hive-боксов |
+| `router/` | `AppRouter`: маршруты хоума и изучения |
+| `theme/` | `AppColors`, `AppTypography`, `AppSpacing`, `AppRadii`, `AppDurations` |
+| `error/` | `Failure` (sealed), `Result<T>` |
+| `l10n/` | ARB + сгенерированное |
+| `extensions/` | `context.colors`, `context.text`, `context.l10n` |
 
-**Сознательно нет:** обёртки над логгером (нет второй реализации — используем `dart:developer`), заготовки сетевого клиента, аналитики, фича-флагов. Всё это не проходит проверку «назови фичу ближайшего года, которая это использует».
+**Сознательно нет:** обёртки над логгером, заготовки сетевого клиента, аналитики, фича-флагов.
 
 ## 7. Ошибки и Result
 
@@ -182,75 +187,81 @@ final class Err<T> extends Result<T> { const Err(this.failure); final Failure fa
 ```
 
 - Репозитории возвращают `Result`, исключения наружу не выпускают.
-- `Failure` — `sealed` в `core/error`; доменные подтипы живут в `<feature>/domain/error`.
-- Блоки разбирают результат через `switch` — компилятор требует покрыть обе ветки.
-- Внутри `infrastructure` исключения ловятся у самой границы и превращаются в `Failure`.
+- Блоки разбирают `switch` — компилятор требует обе ветки.
+- В `infrastructure` исключения ловятся у границы и превращаются в `Failure`.
 
-**Отказ хранилища не роняет приложение:** ошибка чтения колоды → фолбэк на ассет; ошибка чтения статистики → нули; ошибка записи → лог и продолжение.
+**Деградация без падений:** ошибка чтения пулов → пулы пустые, слова из ассета; ошибка чтения рекорда → ноль; ошибка записи → `log` и продолжение. Пользователю ошибки хранилища не показываются: `product_spec.md` §9.
 
 ## 8. DI
 
-- `get_it` + `injectable`, генерация `injection.config.dart` через `build_runner`.
-- Регистрации по слоям: репозитории — `@LazySingleton(as: Interface)`, use-case'ы — `@injectable`, блоки — `@injectable` и создаются на входе в экран.
-- Асинхронное — через `@module`: открытие Hive-боксов до `runApp`.
-- Тесты не поднимают контейнер: зависимости передаются в конструктор напрямую. Контейнер — деталь композиции, не способ доставки зависимостей внутрь классов.
+- `get_it` + `injectable`, генерация через `build_runner`.
+- Репозитории — `@LazySingleton(as: Interface)`, use-case'ы и блоки — `@injectable`.
+- Открытие Hive-боксов — `@module`, до `runApp`.
+- Тесты контейнер не поднимают: зависимости идут в конструктор напрямую.
 
-## 9. Роутинг
+## 9. Роутинг и переход колодой
 
-`AutoTabsScaffold` с двумя вкладками, стартовая — карточки. Состояние вкладок сохраняется при переключении, что нужно и для колоды, и для повторного запуска анимации чисел.
+Два маршрута: `HomeRoute` (начальный) и `StudyRoute`. Вкладок нет — bottom nav отменён.
 
-Третий экран добавляется одной записью в списке маршрутов и одной вкладкой, без правок существующих страниц.
+Переход с хоума — часть анимации колоды: стопка поднимается и **продолжается** в карту раунда через `Hero`. Кастомный `PageRouteBuilder` внутри `auto_route` с прозрачным фоном, чтобы подъём и переход читались как одно движение, а не как два.
+
+Если анимация окажется дороже отведённого времени, деградация задокументирована: обычный переход `auto_route` плюс подъём колоды на месте. Первое, что режется по `product_spec.md` §1 после конфетти.
 
 ## 10. Локализация
 
-- `flutter_localizations` + ARB, генерация штатной `flutter gen-l10n` — **без** `build_runner`, отдельного шага сборки не появляется.
-- Локаль одна: `ru`. Второй язык = один новый ARB-файл.
-- Доступ — через `context.l10n`.
-- Ни одной строки интерфейса в виджетах: это правило приёмки UI-слайсов наравне с запретом магических чисел.
-- Сгенерированные файлы исключаются из линтера и из `.claudeignore`.
+- `flutter_localizations` + ARB, генерация `flutter gen-l10n` — **без** `build_runner`.
+- Локаль `ru`, второй язык = один ARB-файл.
+- Доступ через `context.l10n`. Ни одной строки интерфейса в виджетах — правило приёмки UI-слайсов.
+- Сгенерированное исключено из линтера и `.claudeignore`.
 
-## 11. Данные: JSON → Hive
+## 11. Хранилище и сидирование
 
 ```
-assets/data/cards.json  ──(первый запуск / рост seed_version)──▶  Hive box "cards"
-                                                                        │
-                                                    CardJsonDto.fromJson │ toEntity
-                                                                        ▼
-                                                                   Deck (domain)
+assets/data/words.json ──(первый запуск / рост seed_version)──▶ Hive
+                                                                 │
+                                            WordJsonDto.fromJson  │ toEntity
+                                                                 ▼
+                                                           Word (domain)
 ```
 
-- `DeckRepositoryImpl` проверяет `seed_version`, при необходимости пересидирует, дальше читает из Hive.
-- `CardJsonDto` — единственное место, знающее форму JSON. Домен о ней не знает.
-- Ошибка Hive → чтение напрямую из ассета, приложение работает.
-- Подробности боксов и ключей — `tech_stack.md`.
+| Бокс | Ключ | Значение |
+|---|---|---|
+| `words` | `items` | `List<Map>` — 50 слов из ассета |
+| `words` | `seed_version` | `int` |
+| `pools` | `unseen` / `learning` / `learned` | `List<String>` — идентификаторы слов |
+| `pools` | `progress` | `Map<String, int>` — счётчик правильных по слову |
+| `streak` | `best` | `int` |
+
+- Записи по пулам, прогрессу и рекорду — после каждого ответа. Процесс могут убить в любой момент.
+- Пулы хранятся идентификаторами, не копиями слов: иначе правка словаря разошлась бы с прогрессом.
+- `WordJsonDto` — единственное место, знающее форму JSON.
+- `TypeAdapter` не используется: `hive_generator` несовместим с `auto_route_generator`, см. `tech_stack.md`.
 
 ## 12. Тесты
 
-`test/` зеркалит `lib/`. Обязательный минимум — домен и use-case'ы:
+`test/` зеркалит `lib/`. Обязательный минимум — чистые правила и use-case'ы:
 
 | Что | Чем |
 |---|---|
 | Правильность ответа: 4 комбинации суждения и истины | `flutter_test` |
-| Стрик: +1 / обнуление / лучший за сессию | `flutter_test` |
-| Точность, включая ноль ответов | `flutter_test` |
-| История: 10 последних, вытеснение одиннадцатым | `flutter_test` |
-| Политика сброса: обе реализации | `flutter_test` |
-| `submitAnswer`: обновляет сессию и статистику за всё время | `flutter_test` + ручные фейки репозиториев |
-| Блоки: последовательность состояний на ответ и рестарт | `bloc_test` |
-| Виджеты: пустые стейты, оверлей вердикта | `flutter_test` — по остаточному времени |
+| Прогресс слова: растёт на верном, не убывает на ошибке, переход на пятом | `flutter_test` |
+| Стрик: +1 / обнуление / рекорд не убывает | `flutter_test` |
+| Добор пула до 10, включая исчерпание неизученных | `flutter_test` |
+| Состав раунда: 10 карт, слова не повторяются | `flutter_test` |
+| Выбор перевода: доля ложных при фиксированном `Random` | `flutter_test` |
+| Ответ по запомненному слову: пулы не меняются, стрик меняется | `flutter_test` |
+| `submitAnswer`: прогресс + пулы + стрик одной операцией | `flutter_test` + ручные фейки |
+| Блоки: последовательности состояний на ответ, конец раунда, рестарт | `bloc_test` |
+| Виджеты: шарики, итог раунда, оверлей | `flutter_test` — по остаточному времени |
 
 Фейки репозиториев пишутся руками в `test/`, моки-пакеты не используются.
 
 ## 13. Как добавить новую фичу
 
-Проверка того, что архитектура делает то, ради чего выбрана:
-
 1. Спек в `01_product`, экраны в `02_design`, слайс в `03_engineering`.
 2. `scaffold_feature.sh lib/features <name>` → слои → `prune_feature_skeleton.sh`.
 3. Нужны чужие данные — подписаться на существующий репозиторий из `application` чужой фичи. Ни одного файла в чужой фиче не правится.
 4. Маршрут — одна запись в `AppRouter`.
-5. Регистрации — аннотации, `build_runner`, ничего руками в контейнере.
-6. Тексты — в ARB. Цвета и размеры — в токенах.
+5. Регистрации — аннотации плюс `build_runner`.
+6. Тексты — ARB, размеры и цвета — токены.
 7. `FEATURE.md` финальным шагом.
-
-Ни один из шагов не требует правки существующих фич. Это и есть проверяемое содержание слова «расширяемость» в этом проекте.

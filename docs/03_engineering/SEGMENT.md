@@ -16,9 +16,11 @@
 - [x] Хук `PostToolUse` → `dart format` на `.dart` (проверен: правит файл после правки агента)
 - [x] Работа ведётся в ветке `feature/mvp`, `main` = бейзлайн + документация
 - [x] `outputs/slices/00_README.md` — правила слайсов + копипастные промпты сессии
-- [ ] `outputs/architecture.md` — слои, потоки данных, правила зависимостей → **ждёт ТЗ**
-- [ ] `outputs/tech_stack.md` — либы с обоснованием и отвергнутыми альтернативами → **ждёт ТЗ**
-- [ ] `outputs/slices/*.md` — слайсы, начиная с `01_foundation.md` → **ждёт продуктовый спек**
+- [x] `outputs/tech_stack.md` — стек утверждён, три конфликта версий разрешены
+- [x] `outputs/architecture.md` — переписан 2026-07-29 под модель пулов: `vocabulary` + `home` + `study`
+- [ ] `outputs/slices/*.md` — слайсы, начиная с `01_foundation.md` → **следующий шаг**
+- [ ] `assets/data/words.json` — 50 слов
+- [ ] `outputs/delivery.md` — README, сборка, чек-лист сдачи
 - [ ] `outputs/done_log.md` — что собрано, с отклонениями от слайса
 - [ ] `outputs/delivery.md` — README проверяющему, сборка, чек-лист сдачи
 
