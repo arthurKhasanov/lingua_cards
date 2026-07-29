@@ -61,7 +61,7 @@ lib/
 
 ```
    ┌────────────────────┐              ┌─────────────────────┐
-   │     HomeBloc       │              │     StudyBloc       │
+   │  StatisticsBloc    │              │     StudyBloc       │
    │  (features/home)   │              │  (features/study)   │
    └─────────┬──────────┘              └──────────┬──────────┘
              │ watchStats()                       │ startRound()
@@ -94,7 +94,7 @@ features/vocabulary/
 │   │   ├── study_card/            StudyCard: word + предложенный перевод + isTranslationCorrect
 │   │   ├── word_progress/         WordProgress: wordId + correctCount (0..5)
 │   │   ├── round/                 Round: список карт, позиция, ответы
-│   │   ├── answer/                Answer: card + verdict + isCorrect + didLearnWord
+│   │   ├── answer/                Answer: card + verdict + isCorrect + learnedWord (Word?)
 │   │   └── vocabulary_stats/      VocabularyStats: learned, learning, bestStreak
 │   ├── value_object/
 │   │   ├── verdict/               Verdict: translationCorrect | translationFalse
@@ -133,7 +133,7 @@ features/vocabulary/
 
 ```
 features/home/presentation/
-├── controller/bloc/home/
+├── controller/bloc/statistics/    StatisticsBloc — назван по тому, чем управляет, а не по экрану
 └── view/
     ├── model/                    HomeStatsViewModel
     └── widget/
@@ -160,6 +160,28 @@ features/study/presentation/
 ```
 
 **Transformer'ы.** `StudyAnswerSubmitted` — `droppable()`: пока обрабатывается ответ, второй свайп игнорируется. `StudyRoundRestarted` — тоже `droppable()`.
+
+### Кто сообщает «ответ верный» и «слово изучено»
+
+Только `StudyBloc`. Путь факта — от домена к экрану, ни одного шага в обратную сторону:
+
+1. **Домен решает.** `learning_rules` знает порог 5 и условие перехода в запомненные.
+2. **Use-case `SubmitAnswer` возвращает результат** — `Answer` с полями `isCorrect` и `learnedWord` (`Word?`). Признак «слово изучено» приходит из домена готовым, а не вычисляется выше.
+3. **`StudyBloc` превращает результат в состояние и в side effect.** Состояние — закрашенный шарик, позиция, стрик. Side effect — алерт.
+
+```dart
+final class StudyAnswerFeedbackEffect extends StudySideEffect {
+  const StudyAnswerFeedbackEffect({required this.isCorrect, this.learnedWord});
+  final bool isCorrect;
+  final Word? learnedWord;   // не null → в алерте текст «слово изучено» + конфетти
+}
+```
+
+**Один side effect, а не два.** Отдельные «ответ верный» и «слово изучено» выстрелили бы одновременно и дали два наложенных алерта. Один эффект с необязательным `learnedWord` — один алерт, обогащённый; конфетти слушает тот же эффект.
+
+**`StatisticsBloc` про «слово изучено» не сообщает ничего.** Он только перерисовывает числа, пришедшие потоком. Соблазн определить факт изучения диффом потока («было 3 запомненных, стало 4») надо назвать и отвергнуть: дифф сработает и на старте приложения, и на любом пересчёте, и покажет конфетти там, где пользователь ничего не делал. Событие обязано исходить от того ответа, который его вызвал.
+
+**`didLearnWord` не вычисляется в блоке** сравнением счётчиков — иначе правило «пять правильных» протекает в presentation и оказывается в двух местах.
 
 **Side effect'ы, а не флаги в состоянии:** смайлик-алерт, конфетти, хаптика. Флаг в состоянии пришлось бы сбрасывать, и он выстрелил бы повторно на любой перестройке.
 
