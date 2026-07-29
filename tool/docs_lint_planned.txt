@@ -1,0 +1,12 @@
+# Пути, которые упоминаются в документации, но ещё не созданы.
+# Правило: файл появился — строка отсюда удаляется, линтер об этом напомнит.
+assets/data/words.json
+lib/features/vocabulary/TASKS.md
+lib/features/home/TASKS.md
+lib/features/study/TASKS.md
+docs/02_design/handoffs/TO_engineering.md
+docs/02_design/outputs/design_tokens.md
+docs/02_design/outputs/screens.md
+docs/03_engineering/outputs/slices/01_foundation.md
+docs/03_engineering/outputs/delivery.md
+docs/03_engineering/outputs/done_log.md
