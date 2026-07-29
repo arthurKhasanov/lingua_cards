@@ -38,7 +38,8 @@
       "Bash(cat ~/.claude/skills/mvp-creator/assets/templates/handoff.template.md)",
       "Read(//Users/arturkhasanov/.claude/skills/mvp-creator/assets/templates/**)",
       "Bash(gh auth *)",
-      "Bash(python3 -)"
+      "Bash(python3 -)",
+      "Bash(cat ~/.claude/skills/mvp-creator/assets/templates/feature-doc.template.md)"
     ]
   },
   "hooks": {
