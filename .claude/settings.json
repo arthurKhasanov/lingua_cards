@@ -39,7 +39,10 @@
       "Read(//Users/arturkhasanov/.claude/skills/mvp-creator/assets/templates/**)",
       "Bash(gh auth *)",
       "Bash(python3 -)",
-      "Bash(cat ~/.claude/skills/mvp-creator/assets/templates/feature-doc.template.md)"
+      "Bash(cat ~/.claude/skills/mvp-creator/assets/templates/feature-doc.template.md)",
+      "Bash(cd ~/.claude/skills/mvp-creator && wc -l SKILL.md references/*.md assets/templates/*.md && echo \"=== feature-docs.md ===\" && cat references/feature-docs.md)",
+      "Read(//Users/arturkhasanov/.claude/skills/mvp-creator/references/**)",
+      "Edit(~/.claude/skills/mvp-creator/**)"
     ]
   },
   "hooks": {
