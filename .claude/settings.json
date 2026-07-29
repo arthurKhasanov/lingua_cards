@@ -38,6 +38,20 @@
       "Skill(update-config)",
       "Skill(update-config:*)",
       "Bash(gh auth *)"
+    ],
+    "deny": [
+      "Read(./pubspec.lock)",
+      "Read(./.dart_tool/**)",
+      "Read(./build/**)",
+      "Read(./ios/Pods/**)",
+      "Read(./ios/.symlinks/**)",
+      "Read(./macos/Pods/**)",
+      "Read(./android/.gradle/**)",
+      "Read(./.idea/**)",
+      "Read(**/*.g.dart)",
+      "Read(**/*.gr.dart)",
+      "Read(**/*.config.dart)",
+      "Read(**/*.freezed.dart)"
     ]
   },
   "hooks": {
