@@ -34,7 +34,7 @@ lib/
 │   ├── theme/                 AppTheme + шесть классов токенов + AppGesture
 │   ├── error/                 Failure + Result<T>
 │   ├── l10n/                  ARB + сгенерированные локализации
-│   ├── storage/               HiveBoxes: три бокса, отказ = null
+│   ├── storage/               HiveBoxes: pools + streak, отказ = null
 │   ├── widget/                AppShell (зажим textScale) + AppBackground
 │   └── extensions/            BuildContext: цвета, тени, тексты, reduceMotion
 └── features/
@@ -109,10 +109,11 @@ features/vocabulary/
 │   └── error/vocabulary/          VocabularyFailure
 ├── application/
 │   ├── repository/
-│   │   ├── word_source_repository.dart   общий пул из ассета
+│   │   ├── word_source_repository.dart   словарь; про ассет знает только реализация
 │   │   ├── word_pool_repository.dart     три пула + прогресс, Stream
 │   │   └── streak_repository.dart        рекорд, Stream
 │   └── use_case/
+│       ├── seed_vocabulary.dart   новые id словаря → пул unseen, идемпотентно
 │       ├── start_round.dart       добор пула до 10 → сборка раунда
 │       ├── restart_round.dart     пересборка того же состава по актуальному прогрессу, БЕЗ добора
 │       └── submit_answer.dart     сверка суждения → прогресс → пулы → стрик
@@ -222,6 +223,8 @@ final class StudyAnswerFeedbackEffect extends StudySideEffect {
 
 ## 7. Ошибки и Result
 
+`Failure` — `abstract base class`, не `sealed`: фича заводит свои ошибки наследованием (`VocabularyFailure` и её `sealed` поддерево), а `base` продолжает запрещать `implements`, поэтому любая ошибка несёт `cause` и равенство. Исчерпывающий `switch` нужен по ошибкам фичи, а не по всем ошибкам приложения (`decisions.md` 2026-07-30).
+
 ```dart
 sealed class Result<T> { const Result(); }
 final class Ok<T>  extends Result<T> { const Ok(this.value);    final T value; }
@@ -258,18 +261,16 @@ final class Err<T> extends Result<T> { const Err(this.failure); final Failure fa
 
 ## 11. Хранилище и сидирование
 
+**Ревизия 2026-07-30:** словарь в Hive не копируется, `seed_version` отменён (`docs/_core/decisions.md`).
+
 ```
-assets/data/words.json ──(первый запуск / рост seed_version)──▶ Hive
-                                                                 │
-                                            WordJsonDto.fromJson  │ toEntity
-                                                                 ▼
-                                                           Word (domain)
+assets/data/words.json ──▶ WordJsonDto.fromJson ──▶ Word (domain), кэш в памяти
+                                    │
+                                    └─ SeedVocabulary: id, которых нет ни в одном пуле ──▶ pools/unseen
 ```
 
 | Бокс | Ключ | Значение |
 |---|---|---|
-| `words` | `items` | `List<Map>` — 50 слов из ассета |
-| `words` | `seed_version` | `int` |
 | `pools` | `unseen` / `learning` / `learned` | `List<String>` — идентификаторы слов |
 | `pools` | `progress` | `Map<String, int>` — счётчик правильных по слову |
 | `streak` | `best` | `int` |
@@ -277,6 +278,7 @@ assets/data/words.json ──(первый запуск / рост seed_version)
 - Записи по пулам, прогрессу и рекорду — после каждого ответа. Процесс могут убить в любой момент.
 - Пулы хранятся идентификаторами, не копиями слов: иначе правка словаря разошлась бы с прогрессом.
 - `WordJsonDto` — единственное место, знающее форму JSON.
+- Сидирование идемпотентно по составу идентификаторов и вызывается на каждом запуске.
 - `TypeAdapter` не используется: `hive_generator` несовместим с `auto_route_generator`, см. `tech_stack.md`.
 
 ## 12. Тесты

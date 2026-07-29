@@ -2,7 +2,7 @@ import 'dart:developer';
 
 import 'package:hive/hive.dart';
 
-/// The three Hive boxes of `architecture.md` §11, opened before `runApp`.
+/// The Hive boxes of `architecture.md` §11, opened before `runApp`.
 ///
 /// Holds nullable boxes on purpose: a box that failed to open is `null`, and the
 /// repository above turns that into a `StorageFailure`, which degrades to
@@ -13,21 +13,20 @@ import 'package:hive/hive.dart';
 /// No `TypeAdapter`: `hive_generator` is incompatible with
 /// `auto_route_generator` over analyzer (`tech_stack.md`). Values are native
 /// `List`/`Map`, parsed by DTOs in `infrastructure`.
+///
+/// There is deliberately **no `words` box**. The dictionary lives in the bundled
+/// asset and is read from there; copying it into Hive would only create a second
+/// source of truth that can disagree with the first. Decision logged in
+/// `docs/_core/decisions.md` (2026-07-30).
 class HiveBoxes {
-  const HiveBoxes({
-    required this.words,
-    required this.pools,
-    required this.streak,
-  });
+  const HiveBoxes({required this.pools, required this.streak});
 
-  static const String wordsBoxName = 'words';
   static const String poolsBoxName = 'pools';
   static const String streakBoxName = 'streak';
 
-  /// Opens all three, each on its own: a partial failure costs one box, not all.
+  /// Opens both, each on its own: a partial failure costs one box, not both.
   static Future<HiveBoxes> open() async {
     return HiveBoxes(
-      words: await _open(wordsBoxName),
       pools: await _open(poolsBoxName),
       streak: await _open(streakBoxName),
     );
@@ -47,9 +46,6 @@ class HiveBoxes {
       return null;
     }
   }
-
-  /// Dictionary and its `seed_version`.
-  final Box<dynamic>? words;
 
   /// Three pools of word ids plus the per-word progress map.
   final Box<dynamic>? pools;

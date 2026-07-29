@@ -6,7 +6,7 @@
 
 ## Current phase
 
-**2026-07-29, вечер.** Дизайн закрыт, блокеров нет ни у одной задачи. **Слайс 01 Foundation собран и закрыт:** приложение стартует, `flutter analyze` чистый, 8 тестов зелёные. Дальше — задачи фич, начиная с `vocabulary`.
+**2026-07-30.** Слайс 01 Foundation и фича `vocabulary` собраны. `flutter analyze` чистый, **74 теста зелёные**, приложение стартует на симуляторе, сидирование доезжает до Hive (проверено чтением бокса: 50 UUID в `unseen`). Дальше — UI: `home`, затем `study`.
 
 Готово: git (бейзлайн `bf6a9c8`, ветка `feature/mvp`), строгие линты, автоформат хуком, стек утверждён и версии зафиксированы (плюс четвёртый конфликт — `path_provider_foundation`, см. `tech_stack.md`), `architecture.md` под модель пулов, три контракта фич, `lib/core/` целиком, кодогенерация работает. Flutter 3.38.5 / Dart 3.10.4, физический iPhone (iOS 26.5.2) виден в `flutter devices`.
 
@@ -20,20 +20,22 @@
 - [x] Хук `PostToolUse` → `dart format` на `.dart` (проверен: правит файл после правки агента)
 - [x] Работа ведётся в ветке `feature/mvp`, `main` = бейзлайн + документация
 - [x] `outputs/slices/00_README.md` — правила слайсов + копипастные промпты сессии
-- [x] `outputs/tech_stack.md` — стек утверждён, три конфликта версий разрешены
+- [x] `outputs/tech_stack.md` — стек утверждён, четыре конфликта версий разрешены
 - [x] `outputs/architecture.md` — переписан 2026-07-29 под модель пулов: `vocabulary` + `home` + `study`
 - [x] `lib/features/*/FEATURE.md` — три контракта получены от продукта (статус `planned`)
 - [x] `outputs/slices/01_foundation.md` — **закрыт 2026-07-29**: токены, тема, `Result`, l10n, DI + Hive, роутер, `AppShell`. 8 тестов, прогон на симуляторе
 - [x] `assets/data/words.json` — 50 слов, сделано продуктом
 - [x] `outputs/done_log.md` — заведён, первая запись по слайсу 01
-- [ ] `lib/features/vocabulary/TASKS.md` — **следующее по очереди**, ядро домена
-- [ ] `lib/features/home/TASKS.md` → разблокирован дизайном
-- [ ] `lib/features/study/TASKS.md` → разблокирован дизайном
+- [x] `lib/features/vocabulary/TASKS.md` — **все 14 задач закрыты 2026-07-30**, фича `shipped`: домен, 3 интерфейса, 4 use-case'а, Hive-реализации, 74 теста
+- [ ] `lib/features/home/TASKS.md` → **следующее по очереди**, данные для него уже есть
+- [ ] `lib/features/study/TASKS.md` → после `home`
 - [ ] Заменить роут-точки-заглушки `home_page.dart` / `study_page.dart` реальными экранами — грепается по `TODO(feature`
 - [ ] `outputs/delivery.md` — README, инструкция сборки, чек-лист сдачи
 
 ## Key decisions made here
 
+- [2026-07-30] Словарь не копируется в Hive и `seed_version` отменён — сидирование идемпотентно по составу идентификаторов (`docs/_core/decisions.md`)
+- [2026-07-30] `core/error/Failure` — `abstract base`, чтобы фича могла завести свою ошибку, не заводя знание о фичах в `core`
 - [2026-07-28] Git заведён до кода — история коммитов входит в сдаваемый артефакт (`docs/_core/decisions.md`)
 - [2026-07-28] Структура фичи — Clean Architecture + BLoC по скиллу `feature-structure-clean-code-builder`; скилл вызывается перед каждой новой фичей. Влечёт `flutter_bloc`, `bloc_concurrency`, `equatable`
 

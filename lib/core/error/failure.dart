@@ -2,10 +2,17 @@ import 'package:equatable/equatable.dart';
 
 /// Everything that can go wrong in an app with no network.
 ///
-/// Three branches, not a hierarchy per call site: the app reads an asset and a
-/// local box, and nothing else. A branch is added when a new *source* of
+/// Three branches here, not a hierarchy per call site: `core` reads an asset and
+/// a local box, and nothing else. A branch is added when a new *source* of
 /// failure appears, not when a new call site does.
-sealed class Failure extends Equatable {
+///
+/// `base`, not `sealed`: a feature adds its own domain failures by extending this
+/// (see `VocabularyFailure`), and `sealed` would forbid that outside this library.
+/// Nothing needs an exhaustive `switch` over *every* failure in the app — the
+/// exhaustive switches that matter are per feature, over that feature's own
+/// sealed subtree. `base` still blocks `implements`, so every failure keeps this
+/// class's `cause` and equality.
+abstract base class Failure extends Equatable {
   const Failure({this.cause});
 
   /// Original exception, kept for logs only. Never shown to the user:
