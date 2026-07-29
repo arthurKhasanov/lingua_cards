@@ -1,6 +1,5 @@
 # Пути, которые упоминаются в документации, но ещё не созданы.
 # Правило: файл появился — строка отсюда удаляется, линтер об этом напомнит.
-assets/data/words.json
 lib/features/vocabulary/TASKS.md
 lib/features/home/TASKS.md
 lib/features/study/TASKS.md
