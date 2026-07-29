@@ -42,7 +42,11 @@
       "Bash(cat ~/.claude/skills/mvp-creator/assets/templates/feature-doc.template.md)",
       "Bash(cd ~/.claude/skills/mvp-creator && wc -l SKILL.md references/*.md assets/templates/*.md && echo \"=== feature-docs.md ===\" && cat references/feature-docs.md)",
       "Read(//Users/arturkhasanov/.claude/skills/mvp-creator/references/**)",
-      "Edit(~/.claude/skills/mvp-creator/**)"
+      "Edit(~/.claude/skills/mvp-creator/**)",
+      "Bash(sort -k1 -n)",
+      "Bash(ls -la && cat .claudeignore 2>/dev/null; echo \"---SKILLS---\"; ls ~/.claude/skills/)",
+      "Bash(cd ~/.claude/skills && wc -c mvp-creator/SKILL.md feature-structure-clean-code-builder/SKILL.md 2>/dev/null; ls -R mvp-creator | head -40)",
+      "Bash(cd ~/.claude/skills/mvp-creator && grep -n \"слайс\\\\|slice\\\\|TASKS\\\\|FEATURE\\\\|читать\\\\|Читать\\\\|прочит\" SKILL.md | head -60)"
     ]
   },
   "hooks": {
