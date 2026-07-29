@@ -22,7 +22,6 @@
 - [ ] `assets/data/words.json` — 50 слов
 - [ ] `outputs/delivery.md` — README, сборка, чек-лист сдачи
 - [ ] `outputs/done_log.md` — что собрано, с отклонениями от слайса
-- [ ] `outputs/delivery.md` — README проверяющему, сборка, чек-лист сдачи
 
 ## Key decisions made here
 
