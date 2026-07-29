@@ -13,6 +13,7 @@ analyzer:
     - "**/*.config.dart"
     - "**/*.freezed.dart"
     - "**/*.mocks.dart"
+    - "lib/core/l10n/generated/**"
 
 linter:
   rules:

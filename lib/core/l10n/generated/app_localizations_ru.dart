@@ -1,0 +1,59 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Russian (`ru`).
+class AppLocalizationsRu extends AppLocalizations {
+  AppLocalizationsRu([String locale = 'ru']) : super(locale);
+
+  @override
+  String get homeStatsLearned => 'Выучено';
+
+  @override
+  String get homeStatsLearning => 'Изучаю';
+
+  @override
+  String get homeStatsBestStreak => 'Лучший стрик';
+
+  @override
+  String get homeStartButton => 'Начать изучение';
+
+  @override
+  String get homeFirstRunHint => '50 слов ждут. Свайп решает всё';
+
+  @override
+  String get homeAllLearnedTitle => 'Все 50 слов выучены';
+
+  @override
+  String get homeAllLearnedBody =>
+      'Больше учить нечего — и это хороший результат';
+
+  @override
+  String get studyStreakLabel => 'Стрик';
+
+  @override
+  String studyBestStreakShort(int value) {
+    return 'рекорд $value';
+  }
+
+  @override
+  String get studyWordLearned => 'Слово выучено';
+
+  @override
+  String roundResultScore(int correct, int total) {
+    return '$correct из $total';
+  }
+
+  @override
+  String roundResultAccuracy(int percent) {
+    return '$percent% точность';
+  }
+
+  @override
+  String get roundResultRestart => 'Начать заново';
+
+  @override
+  String get roundResultDone => 'Готово';
+}

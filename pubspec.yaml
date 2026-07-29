@@ -15,10 +15,21 @@ dependencies:
     sdk: flutter
   flutter_bloc: ^9.1.1
   flutter_card_swiper: ^7.2.0
+  flutter_localizations:
+    sdk: flutter
   get_it: ^9.2.1
   hive: ^2.2.3
   hive_flutter: ^1.1.0
   injectable: ^2.6.0
+  intl: any
+
+# path_provider_foundation 2.5.0+ depends on objective_c, which ships a native
+# build hook. `dart compile exe` refuses to compile anything whose dependency
+# graph contains a hook, and that is exactly how build_runner compiles its own
+# build script — so code generation dies before it starts. Pinned to the last
+# release without the hook. Remove when build_runner supports `dart build`.
+dependency_overrides:
+  path_provider_foundation: 2.4.1
 
 dev_dependencies:
   auto_route_generator: ^10.4.0
@@ -31,5 +42,6 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  generate: true
   assets:
     - assets/data/words.json

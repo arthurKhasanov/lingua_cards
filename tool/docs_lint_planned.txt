@@ -3,11 +3,4 @@
 lib/features/vocabulary/TASKS.md
 lib/features/home/TASKS.md
 lib/features/study/TASKS.md
-lib/core/theme/app_colors.dart
-lib/core/theme/app_typography.dart
-lib/core/theme/app_spacing.dart
-lib/core/theme/app_radii.dart
-lib/core/theme/app_durations.dart
-docs/03_engineering/outputs/slices/01_foundation.md
 docs/03_engineering/outputs/delivery.md
-docs/03_engineering/outputs/done_log.md

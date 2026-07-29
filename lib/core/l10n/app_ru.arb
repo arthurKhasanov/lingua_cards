@@ -1,0 +1,80 @@
+{
+  "@@locale": "ru",
+
+  "homeStatsLearned": "Выучено",
+  "@homeStatsLearned": {
+    "description": "Home: label under the size of the learned pool"
+  },
+  "homeStatsLearning": "Изучаю",
+  "@homeStatsLearning": {
+    "description": "Home: label under the count of words with progress 1..2"
+  },
+  "homeStatsBestStreak": "Лучший стрик",
+  "@homeStatsBestStreak": {
+    "description": "Home: label under the all-time best streak, not a per-session value"
+  },
+  "homeStartButton": "Начать изучение",
+  "@homeStartButton": {
+    "description": "Home: caption on the deck that opens the study screen"
+  },
+  "homeFirstRunHint": "50 слов ждут. Свайп решает всё",
+  "@homeFirstRunHint": {
+    "description": "Home: hint shown while all three numbers are zero"
+  },
+  "homeAllLearnedTitle": "Все 50 слов выучены",
+  "@homeAllLearnedTitle": {
+    "description": "Home: title of the all-learned state"
+  },
+  "homeAllLearnedBody": "Больше учить нечего — и это хороший результат",
+  "@homeAllLearnedBody": {
+    "description": "Home: body of the all-learned state, start button disabled"
+  },
+
+  "studyStreakLabel": "Стрик",
+  "@studyStreakLabel": {
+    "description": "Study: label next to the current streak value"
+  },
+  "studyBestStreakShort": "рекорд {value}",
+  "@studyBestStreakShort": {
+    "description": "Study: best streak, follows the current streak after a middot",
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "studyWordLearned": "Слово выучено",
+  "@studyWordLearned": {
+    "description": "Study: alert text over the emoji when a word reached the learned pool"
+  },
+
+  "roundResultScore": "{correct} из {total}",
+  "@roundResultScore": {
+    "description": "Round result: correct answers out of total cards, inside the ring",
+    "placeholders": {
+      "correct": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "roundResultAccuracy": "{percent}% точность",
+  "@roundResultAccuracy": {
+    "description": "Round result: accuracy percentage under the score",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "roundResultRestart": "Начать заново",
+  "@roundResultRestart": {
+    "description": "Round result: replays the very same round composition"
+  },
+  "roundResultDone": "Готово",
+  "@roundResultDone": {
+    "description": "Round result: returns to home"
+  }
+}

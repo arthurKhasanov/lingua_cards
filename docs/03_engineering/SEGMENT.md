@@ -6,9 +6,9 @@
 
 ## Current phase
 
-**2026-07-29.** Инфраструктура и проектные решения готовы, кода нет. Ждёт дизайн-сегмент: без токенов UI-задачи начинать нельзя.
+**2026-07-29, вечер.** Дизайн закрыт, блокеров нет ни у одной задачи. **Слайс 01 Foundation собран и закрыт:** приложение стартует, `flutter analyze` чистый, 8 тестов зелёные. Дальше — задачи фич, начиная с `vocabulary`.
 
-Готово: git (бейзлайн `bf6a9c8`, ветка `feature/mvp`), строгие линты, автоформат хуком, стек утверждён и версии зафиксированы, `architecture.md` переписан под модель пулов, три контракта фич в `lib/features/*/FEATURE.md`. Flutter 3.38.5 / Dart 3.10.4, физический iPhone (iOS 26.5.2) виден в `flutter devices`.
+Готово: git (бейзлайн `bf6a9c8`, ветка `feature/mvp`), строгие линты, автоформат хуком, стек утверждён и версии зафиксированы (плюс четвёртый конфликт — `path_provider_foundation`, см. `tech_stack.md`), `architecture.md` под модель пулов, три контракта фич, `lib/core/` целиком, кодогенерация работает. Flutter 3.38.5 / Dart 3.10.4, физический iPhone (iOS 26.5.2) виден в `flutter devices`.
 
 **Единица работы изменилась 2026-07-29:** фичи больше не нарезаются слайсами. Работа по фиче декомпозируется в `lib/features/<name>/TASKS.md` против её `FEATURE.md` — протокол в `CLAUDE.md`. Слайсы остались только для работы вне фич: `01_foundation` и delivery.
 
@@ -23,13 +23,14 @@
 - [x] `outputs/tech_stack.md` — стек утверждён, три конфликта версий разрешены
 - [x] `outputs/architecture.md` — переписан 2026-07-29 под модель пулов: `vocabulary` + `home` + `study`
 - [x] `lib/features/*/FEATURE.md` — три контракта получены от продукта (статус `planned`)
-- [ ] `outputs/slices/01_foundation.md` — тема и токены, DI, роутер, l10n, `main.dart`, инициализация Hive → **ждёт токены из дизайна**
-- [ ] `lib/features/vocabulary/TASKS.md` — **можно начинать сейчас**, домен от дизайна не зависит
-- [ ] `lib/features/home/TASKS.md` → ждёт дизайн
-- [ ] `lib/features/study/TASKS.md` → ждёт дизайн
-- [ ] `assets/data/words.json` — 50 слов по правилам `product_spec.md` §6
+- [x] `outputs/slices/01_foundation.md` — **закрыт 2026-07-29**: токены, тема, `Result`, l10n, DI + Hive, роутер, `AppShell`. 8 тестов, прогон на симуляторе
+- [x] `assets/data/words.json` — 50 слов, сделано продуктом
+- [x] `outputs/done_log.md` — заведён, первая запись по слайсу 01
+- [ ] `lib/features/vocabulary/TASKS.md` — **следующее по очереди**, ядро домена
+- [ ] `lib/features/home/TASKS.md` → разблокирован дизайном
+- [ ] `lib/features/study/TASKS.md` → разблокирован дизайном
+- [ ] Заменить роут-точки-заглушки `home_page.dart` / `study_page.dart` реальными экранами — грепается по `TODO(feature`
 - [ ] `outputs/delivery.md` — README, инструкция сборки, чек-лист сдачи
-- [ ] `outputs/done_log.md` — только для работы вне фич; по фичам отклонения пишутся в `TASKS.md`
 
 ## Key decisions made here
 

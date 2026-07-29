@@ -38,6 +38,7 @@
 | `injectable ^3.0.0` тянет `injectable_generator ^3.1.0`, которому нужен Dart ≥3.12; у нас 3.10.4 | Зафиксировали `injectable ^2.6.0` + `injectable_generator ^2.9.0` |
 | `injectable_generator` 2.10+ требует `analyzer ^9`, а `bloc_test` через пакет `test` держит `analyzer <9` | Взяли генератор 2.9.x — единственная ветка, совместимая с обоими |
 | `hive_generator` несовместим с `auto_route_generator ^10.4.0` по analyzer | **`hive_generator` не ставим.** Адаптеры не нужны: храним то, что Hive понимает нативно |
+| `path_provider_foundation` 2.5.0+ (через `hive_flutter` → `path_provider`) тянет `objective_c`, у которого нативный build hook. `dart compile exe` отказывается компилировать что-либо с hook'ом в графе зависимостей — а именно так `build_runner` собирает свой build script. Кодогенерация падает с `Failed to compile build script` **до** первого генератора *(вскрыто 2026-07-29, слайс 01)* | `dependency_overrides: path_provider_foundation: 2.4.1` — последний релиз без hook'а. Снять, когда `build_runner` перейдёт на `dart build`. Диагностика неочевидна: сообщение об ошибке не называет ни пакет, ни hook, а `dart compile kernel` того же файла проходит успешно |
 
 ## Как храним без `TypeAdapter`
 

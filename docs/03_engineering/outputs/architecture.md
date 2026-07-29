@@ -31,10 +31,12 @@ lib/
 │   ├── app.dart               MaterialApp.router, тема, локализации
 │   ├── di/                    get_it + injectable
 │   ├── router/                AppRouter (auto_route)
-│   ├── theme/                 AppTheme + токены
+│   ├── theme/                 AppTheme + шесть классов токенов + AppGesture
 │   ├── error/                 Failure + Result<T>
 │   ├── l10n/                  ARB + сгенерированные локализации
-│   └── extensions/            BuildContext: тема, токены, тексты
+│   ├── storage/               HiveBoxes: три бокса, отказ = null
+│   ├── widget/                AppShell (зажим textScale) + AppBackground
+│   └── extensions/            BuildContext: цвета, тени, тексты, reduceMotion
 └── features/
     ├── vocabulary/            ЯДРО без UI: слова, пулы, прогресс, раунд, стрик
     ├── home/                  экран хоума: три числа + колода-вход
@@ -205,14 +207,18 @@ final class StudyAnswerFeedbackEffect extends StudySideEffect {
 
 | Папка | Содержимое |
 |---|---|
-| `di/` | `injection.dart` + `injection.config.dart`, `@module` для Hive-боксов |
+| `di/` | `injection.dart` + `injection.config.dart`, `hive_module.dart` — `@module` для Hive-боксов |
 | `router/` | `AppRouter`: маршруты хоума и изучения |
-| `theme/` | `AppColors`, `AppTypography`, `AppSpacing`, `AppRadii`, `AppDurations` |
+| `theme/` | `AppColors`, `AppShadows` (оба — `ThemeExtension`), `AppTypography`, `AppSpacing`, `AppRadii`, `AppDurations`, `AppGesture`, `AppTheme` |
 | `error/` | `Failure` (sealed), `Result<T>` |
 | `l10n/` | ARB + сгенерированное |
-| `extensions/` | `context.colors`, `context.text`, `context.l10n` |
+| `storage/` | `HiveBoxes` — три бокса, открытые до `runApp`; не открывшийся бокс равен `null` |
+| `widget/` | `AppShell` — зажим `textScale` и фон, один раз над роутером; `AppBackground` — статичный градиент |
+| `extensions/` | `context.colors`, `context.shadows`, `context.l10n`, `context.reduceMotion` |
 
 **Сознательно нет:** обёртки над логгером, заготовки сетевого клиента, аналитики, фича-флагов.
+
+**`context.text` не завёлся** *(слайс 01, 2026-07-29)*: типографика от цветовой схемы не зависит, читается как `AppTypography.wordPrimary` — статическая константа с видимым источником. Проброс через контекст только спрятал бы, откуда взялось значение. Material-слоты (`textTheme`) при этом заполнены нашими стилями, чтобы случайный `Text` без стиля попадал в токен, а не в дефолт Material.
 
 ## 7. Ошибки и Result
 
@@ -232,7 +238,7 @@ final class Err<T> extends Result<T> { const Err(this.failure); final Failure fa
 
 - `get_it` + `injectable`, генерация через `build_runner`.
 - Репозитории — `@LazySingleton(as: Interface)`, use-case'ы и блоки — `@injectable`.
-- Открытие Hive-боксов — `@module`, до `runApp`.
+- Открытие Hive-боксов — `@module` + `@preResolve`, то есть внутри `configureDependencies()`, до первого кадра. Репозиторий инжектит `HiveBoxes` и получает уже открытые боксы — или `null`, если диск отказал; ждать открытия ему не приходится никогда.
 - Тесты контейнер не поднимают: зависимости идут в конструктор напрямую.
 
 ## 9. Роутинг и переход колодой
@@ -248,7 +254,7 @@ final class Err<T> extends Result<T> { const Err(this.failure); final Failure fa
 - `flutter_localizations` + ARB, генерация `flutter gen-l10n` — **без** `build_runner`.
 - Локаль `ru`, второй язык = один ARB-файл.
 - Доступ через `context.l10n`. Ни одной строки интерфейса в виджетах — правило приёмки UI-слайсов.
-- Сгенерированное исключено из линтера и `.claudeignore`.
+- Конфигурация — `l10n.yaml` в корне, вывод в `lib/core/l10n/generated/`, исключён из анализа в `analysis_options.yaml`.
 
 ## 11. Хранилище и сидирование
 
