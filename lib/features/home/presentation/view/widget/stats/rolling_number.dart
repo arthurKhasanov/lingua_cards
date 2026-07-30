@@ -28,7 +28,7 @@ class RollingNumber extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!animate || context.reduceMotion) {
-      return Text('$value', style: style);
+      return _fitted('$value', style);
     }
 
     return TweenAnimationBuilder<int>(
@@ -38,8 +38,25 @@ class RollingNumber extends StatelessWidget {
       builder: (BuildContext context, int current, Widget? child) {
         // Tabular figures come from the style token, so the layout does not
         // twitch on every frame of the count-up.
-        return Text('$current', style: style);
+        return _fitted('$current', style);
       },
+    );
+  }
+
+  /// Shrinks the number until it fits instead of clipping it.
+  ///
+  /// `displayNumber` is 44 pt, and a digit of it is 22 pt wide: **two digits
+  /// already exceed** the 87.7 pt a chip has on a 375 pt screen, and the text
+  /// scale clamp of 1.3 makes it 114 pt. So this is not insurance against an
+  /// unlikely four-digit streak — «Выучено 50» needs it.
+  ///
+  /// Clipping is forbidden and an ellipsis on a number is worse than clipping:
+  /// «10…» is a wrong number, not a truncated word. Scaling down is the same
+  /// answer the design gives for the word on the card (`design_tokens.md` §2).
+  Widget _fitted(String text, TextStyle style) {
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(text, style: style, maxLines: 1),
     );
   }
 }
