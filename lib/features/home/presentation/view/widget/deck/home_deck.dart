@@ -155,14 +155,12 @@ class _HomeDeckState extends State<HomeDeck>
                       offsetY:
                           _thirdLayerOffset - _thirdRise.value * _nudgeHeight,
                       scale: 0.92,
-                      opacity: 0.45,
                       isTop: false,
                     ),
                     DeckCardLayer(
                       offsetY:
                           _secondLayerOffset - _secondRise.value * _nudgeHeight,
                       scale: 0.96,
-                      opacity: 0.7,
                       isTop: false,
                     ),
                     // The top card never moves: the caption on it must not shake.
@@ -175,7 +173,6 @@ class _HomeDeckState extends State<HomeDeck>
                 child: DeckCardLayer(
                   offsetY: 0,
                   scale: 1,
-                  opacity: 1,
                   isTop: true,
                   child: Text(
                     context.l10n.homeStartButton,
