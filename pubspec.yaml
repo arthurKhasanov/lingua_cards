@@ -1,7 +1,12 @@
 name: lingua_cards
 description: "A new Flutter project."
 publish_to: 'none'
-version: 0.1.0
+# The build number is load-bearing, not decoration: iOS caches a snapshot of the
+# launch screen and only drops it when the bundle version changes. Without a `+N`
+# the number never moves, the cache never clears, and a reinstalled app shows the
+# previous splash for a moment before the real one renders. Bump it whenever the
+# branding changes.
+version: 0.1.0+2
 
 environment:
   sdk: ^3.10.4
@@ -39,10 +44,66 @@ dev_dependencies:
   auto_route_generator: ^10.4.0
   bloc_test: ^10.0.0
   build_runner: ^2.15.1
+  flutter_launcher_icons: ^0.14.4
   flutter_lints: ^6.0.0
+  flutter_native_splash: ^2.4.7
   flutter_test:
     sdk: flutter
   injectable_generator: ^2.9.0
+
+# Branding, two owners since 2026-07-30:
+#
+#   assets/branding/app_icon*.png, splash_mark*.png  ← tool/prepare_icon.py,
+#     from a hand-authored 1024 raster master (founder's icon). Crops the page
+#     margin off, applies the iOS corner mask, builds the splash mark from the
+#     same pixels so the two can't disagree.
+#   assets/branding/splash_bg*.png  ← tool/gen_branding.py, still from
+#     `lib/core/theme/app_colors.dart`: the splash ground is the app's own
+#     `bgGradientStart → End`, so the splash hands over to the first Flutter
+#     frame without a seam. That one must keep following the tokens.
+#
+#   python3 tool/prepare_icon.py        # only when the master changes
+#   python3 tool/gen_branding.py        # after touching a colour token
+#   dart run flutter_launcher_icons
+#   dart run flutter_native_splash:create
+#   python3 tool/patch_launch_storyboard.py   # last: the step above rewrites it
+#
+# The last step exists because `flutter_native_splash` hardcodes a **white** view
+# colour in the launch storyboard and offers no way to change it — its `color`
+# option only makes a flat background image, and it is ignored outright when
+# `background_image` is set. White is the stock Flutter splash, and it is the one
+# thing that can show before the background image decodes.
+
+flutter_launcher_icons:
+  ios: true
+  # The App Store rejects an icon with an alpha channel. The master is opaque
+  # already; the flag is here so a future master with a stray transparent pixel
+  # fails loudly at generation instead of at upload.
+  remove_alpha_ios: true
+  background_color_ios: "#F34602" # the icon's own top-left stop
+  image_path: assets/branding/app_icon.png
+  # iOS 18 renders dark and tinted variants of every icon. Given none, it
+  # dims ours; given a transparent master, it composes it properly.
+  image_path_ios_dark_transparent: assets/branding/app_icon_dark.png
+  image_path_ios_tinted_grayscale: assets/branding/app_icon_dark.png
+  desaturate_tinted_to_grayscale_ios: true
+
+flutter_native_splash:
+  ios: true
+  android: false
+  web: false
+  # The background is the app's own `topLeft → bottomRight` gradient, not a flat
+  # colour: the first Flutter frame draws exactly this, so the splash hands over
+  # to the home screen without a visible seam. Stretching the square master to
+  # any aspect ratio keeps the diagonal, the same way `AppBackground` does.
+  # No `color`: with `background_image` set the package ignores it, and the
+  # storyboard's own white view is covered edge to edge by the background image
+  # from the first frame. Checked 2026-07-30 — adding it changed nothing.
+  background_image: assets/branding/splash_bg.png
+  background_image_dark: assets/branding/splash_bg_dark.png
+  image: assets/branding/splash_mark.png
+  image_dark: assets/branding/splash_mark_dark.png
+  ios_content_mode: center
 
 flutter:
   uses-material-design: true
