@@ -37,6 +37,10 @@ class _HomeDeckState extends State<HomeDeck>
   static const double _secondLayerOffset = -AppSpacing.sm;
   static const double _thirdLayerOffset = -(AppSpacing.md + AppSpacing.xs);
 
+  /// How high the cards behind jump. From the spacing scale, not a number of its
+  /// own — one step up the scale is exactly the "twice as high" that was asked for.
+  static const double _nudgeHeight = AppSpacing.sm;
+
   late final AnimationController _nudge = AnimationController(
     vsync: this,
     duration: AppDurations.deckNudgeCycle,
@@ -53,27 +57,35 @@ class _HomeDeckState extends State<HomeDeck>
   bool _isOpening = false;
 
   Animation<double> _riseAnimation({required double begin}) {
-    final double nudgeFraction =
-        AppDurations.deckNudge.duration.inMilliseconds /
-        AppDurations.deckNudgeCycle.inMilliseconds;
+    final int riseMs = AppDurations.deckNudgeRise.duration.inMilliseconds;
+    final int settleMs = AppDurations.deckNudgeSettle.duration.inMilliseconds;
+    final double jumpFraction =
+        (riseMs + settleMs) / AppDurations.deckNudgeCycle.inMilliseconds;
 
+    // Up, then down with a bounce. Each phase carries its own curve and its own
+    // share of the sequence, weighted by its duration — the weights are the
+    // durations, so changing a token changes the timing and nothing else.
     return TweenSequence<double>(<TweenSequenceItem<double>>[
       TweenSequenceItem<double>(
-        tween: Tween<double>(begin: 0, end: 1),
-        weight: 1,
+        tween: Tween<double>(
+          begin: 0,
+          end: 1,
+        ).chain(CurveTween(curve: AppDurations.deckNudgeRise.curve)),
+        weight: riseMs.toDouble(),
       ),
       TweenSequenceItem<double>(
-        tween: Tween<double>(begin: 1, end: 0),
-        weight: 1,
+        tween: Tween<double>(
+          begin: 1,
+          end: 0,
+        ).chain(CurveTween(curve: AppDurations.deckNudgeSettle.curve)),
+        weight: settleMs.toDouble(),
       ),
     ]).animate(
       CurvedAnimation(
         parent: _nudge,
-        curve: Interval(
-          begin,
-          begin + nudgeFraction,
-          curve: AppDurations.deckNudge.curve,
-        ),
+        // Linear here: the shaping lives in the two phases above, and layering a
+        // third curve on top of them would make the bounce unpredictable.
+        curve: Interval(begin, begin + jumpFraction),
       ),
     );
   }
@@ -141,15 +153,14 @@ class _HomeDeckState extends State<HomeDeck>
                   children: <Widget>[
                     DeckCardLayer(
                       offsetY:
-                          _thirdLayerOffset - _thirdRise.value * AppSpacing.xs,
+                          _thirdLayerOffset - _thirdRise.value * _nudgeHeight,
                       scale: 0.92,
                       opacity: 0.45,
                       isTop: false,
                     ),
                     DeckCardLayer(
                       offsetY:
-                          _secondLayerOffset -
-                          _secondRise.value * AppSpacing.xs,
+                          _secondLayerOffset - _secondRise.value * _nudgeHeight,
                       scale: 0.96,
                       opacity: 0.7,
                       isTop: false,

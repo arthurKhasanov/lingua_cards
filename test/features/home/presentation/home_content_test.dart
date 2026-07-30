@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lingua_cards/core/l10n/generated/app_localizations.dart';
+import 'package:lingua_cards/core/theme/app_durations.dart';
+import 'package:lingua_cards/core/theme/app_spacing.dart';
 import 'package:lingua_cards/core/theme/app_theme.dart';
 import 'package:lingua_cards/features/home/presentation/controller/bloc/statistics/statistics_bloc.dart';
 import 'package:lingua_cards/features/home/presentation/view/model/home_stats_view_model.dart';
@@ -186,13 +188,28 @@ void main() {
       }
 
       final double atRest = offsetOfDeepestLayer();
-      await tester.pump(const Duration(milliseconds: 190));
-      final double midNudge = offsetOfDeepestLayer();
+      await tester.pump(AppDurations.deckNudgeRise.duration);
+      final double atPeak = offsetOfDeepestLayer();
 
-      // Mid-nudge the card sits higher than at rest — the invitation to tap.
-      expect(midNudge, lessThan(atRest));
+      // At the top of the jump the card sits exactly one nudge height higher —
+      // the invitation to tap.
+      expect(atPeak, lessThan(atRest));
+      expect(atPeak, closeTo(atRest - AppSpacing.sm, 0.01));
 
-      await tester.pump(const Duration(milliseconds: 2600));
+      // Landing bounces rather than sliding back: `bounceOut` overshoots, so the
+      // way down is not monotonic.
+      final List<double> descent = <double>[];
+      for (int i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 52));
+        descent.add(offsetOfDeepestLayer());
+      }
+      final bool wentBackUpAtLeastOnce = List<int>.generate(
+        descent.length - 1,
+        (int i) => i,
+      ).any((int i) => descent[i + 1] < descent[i] - 0.01);
+      expect(wentBackUpAtLeastOnce, isTrue);
+
+      await tester.pump(AppDurations.deckNudgeCycle);
     });
 
     testWidgets('reduced motion keeps the stack still', (

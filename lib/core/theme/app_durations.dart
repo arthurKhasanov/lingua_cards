@@ -82,13 +82,22 @@ final class AppDurations {
     Curves.easeInOutCubic,
   );
 
-  /// One nudge of the cards behind the top one: up and back.
+  /// The cards behind the top one jumping up.
   ///
   /// An invitation to the gesture, not feedback to it — which is why it is the
   /// cards behind that move and never the top one carrying the caption.
-  static const AppMotion deckNudge = AppMotion(
-    Duration(milliseconds: 380),
-    Curves.easeInOutCubic,
+  static const AppMotion deckNudgeRise = AppMotion(
+    Duration(milliseconds: 360),
+    Curves.easeOut,
+  );
+
+  /// The same cards landing back, with a bounce.
+  ///
+  /// Longer than the rise and with `bounceOut` rather than a symmetric ease: a
+  /// jump that returns exactly the way it left reads as a slide, not a bounce.
+  static const AppMotion deckNudgeSettle = AppMotion(
+    Duration(milliseconds: 620),
+    Curves.bounceOut,
   );
 
   /// How often the nudge repeats: one movement, then stillness.
