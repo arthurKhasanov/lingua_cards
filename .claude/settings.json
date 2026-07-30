@@ -123,7 +123,9 @@
       "Bash(sips -g pixelWidth -g pixelHeight /private/tmp/claude-501/-Users-arturkhasanov-Documents-Development-pets-lingua-cards/48d29b17-26e5-43ce-894a-5c2051868c5e/scratchpad/home.png)",
       "Bash(sips -g pixelWidth /private/tmp/claude-501/-Users-arturkhasanov-Documents-Development-pets-lingua-cards/48d29b17-26e5-43ce-894a-5c2051868c5e/scratchpad/home2.png)",
       "Bash(awk -F'total=' '{split\\($2,a,\"ms\"\\); if \\(a[1]+0 > 35\\) print}')",
-      "Bash(git commit -q -m ' *)"
+      "Bash(git commit -q -m ' *)",
+      "Bash(git remote *)",
+      "Bash(git merge *)"
     ],
     "deny": [
       "Read(./pubspec.lock)",
