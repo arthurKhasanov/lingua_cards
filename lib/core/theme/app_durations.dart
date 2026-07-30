@@ -127,6 +127,21 @@ final class AppDurations {
     Curves.easeOutBack,
   );
 
+  /// Streak bumping when the growth *is* a new record.
+  ///
+  /// Every correct answer past the old best raises the record, so this fires on a
+  /// run rather than once — which is why it is elastic and slow enough to be a
+  /// different event, and not so long that two answers in a row collide.
+  static const AppMotion streakRecordBump = AppMotion(
+    Duration(milliseconds: 520),
+    Curves.elasticOut,
+  );
+
+  /// Scale the streak number grows to. Ordinary growth and a record differ in
+  /// amplitude and curve, not in kind — the record is the same gesture, louder.
+  static const double streakBumpScale = 1.15;
+  static const double streakRecordBumpScale = 1.4;
+
   /// Crossfade that replaces [deckLift] when the system asks for less motion.
   static const AppMotion deckLiftReduced = AppMotion(
     Duration(milliseconds: 150),
@@ -136,4 +151,11 @@ final class AppDurations {
   /// Scale a pressed element shrinks to. Press changes scale and opacity only —
   /// layout bounds do not move.
   static const double pressScale = 0.96;
+
+  /// Scale a screen shrinks to while another one is pushed over it.
+  ///
+  /// Deliberately shallow: the card flying out of the screen is what the eye
+  /// follows, and a screen that zooms away steals that attention instead of
+  /// yielding it (`design_tokens.md` §6).
+  static const double screenRecedeScale = 0.94;
 }

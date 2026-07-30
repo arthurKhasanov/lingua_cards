@@ -54,20 +54,18 @@ class DeckCardLayer extends StatelessWidget {
                 ? context.shadows.shadowCard
                 : context.shadows.shadowChip,
             border: Border.all(
-              // Top card: the clay highlight, a 1 pt inner edge that fakes an
-              // inflated surface without a second shadow layer (§5).
-              //
-              // Layers underneath: the decorative `border` token. White on white
-              // needs a line — the shadow alone disappears wherever two cards
-              // overlap.
-              color: isTop
-                  ? context.shadows.clayHighlight
-                  : context.colors.border,
+              // The same `border` on every layer, face card included (revision
+              // 2026-07-30, founder's call). The face card used to carry the clay
+              // highlight — a near-white inner edge — and next to the outlined
+              // cards behind it that read as a missing edge rather than as an
+              // inflated surface. White on white needs a line, and the card in
+              // front needs it most.
+              color: context.colors.border,
               // Flutter's default happens to be 1.0 as well, so the analyzer
               // calls this redundant. Keeping the token is the point: when the
               // design changes the width, this line must follow it.
               // ignore: avoid_redundant_argument_values
-              width: AppShadows.clayHighlightWidth,
+              width: AppShadows.hairline,
             ),
           ),
           child: Center(child: child),

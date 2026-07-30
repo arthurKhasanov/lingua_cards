@@ -5,13 +5,42 @@
   "@homeStatsLearned": {
     "description": "Home: label under the size of the learned pool"
   },
-  "homeStatsLearning": "Изучаю",
-  "@homeStatsLearning": {
-    "description": "Home: label under the count of words with progress 1..2"
-  },
   "homeStatsBestStreak": "Лучший стрик",
   "@homeStatsBestStreak": {
     "description": "Home: label under the all-time best streak, not a per-session value"
+  },
+  "homeStatsStreak": "Стрик",
+  "@homeStatsStreak": {
+    "description": "Home: label under the current streak, the run happening right now"
+  },
+  "homeAnswersCorrect": "Верно",
+  "@homeAnswersCorrect": {
+    "description": "Home: label before the all-time count of correct answers"
+  },
+  "homeAnswersWrong": "Ошибок",
+  "@homeAnswersWrong": {
+    "description": "Home: label before the all-time count of wrong answers"
+  },
+  "homeAccuracy": "{percent}% точность",
+  "@homeAccuracy": {
+    "description": "Home: share of correct answers of all answers, all-time",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "homeProgress": "{learned} из {total}",
+  "@homeProgress": {
+    "description": "Home: caption over the progress bar — words learned out of the dictionary",
+    "placeholders": {
+      "learned": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
   },
   "homeStartButton": "Начать изучение",
   "@homeStartButton": {
@@ -43,9 +72,29 @@
       }
     }
   },
+  "studyCloseButton": "Закрыть",
+  "@studyCloseButton": {
+    "description": "Study: accessibility label of the close button that returns to home; the button itself is a glyph"
+  },
   "studyWordLearned": "Слово выучено",
   "@studyWordLearned": {
     "description": "Study: alert text over the emoji when a word reached the learned pool"
+  },
+  "studyRoundCounter": "{position} / {total}",
+  "@studyRoundCounter": {
+    "description": "Study: position in the round under the pip strip — the pips carry correctness, this carries how far along the round is",
+    "placeholders": {
+      "position": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "studySwipeHint": "Вправо — перевод верный, влево — ложный",
+  "@studySwipeHint": {
+    "description": "Study: standing hint under the card. States the meaning of the swipe, not that it advances: the verdict signs are hidden until the gesture starts, so this is the only thing explaining the mechanic before the first swipe"
   },
 
   "roundResultScore": "{correct} из {total}",

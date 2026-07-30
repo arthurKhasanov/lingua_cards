@@ -26,6 +26,7 @@ void main() {
       watchStats: WatchStats(
         pools: pools,
         streaks: streaks,
+        tally: FakeAnswerTallyRepository(),
         wordSource: FakeWordSourceRepository(_dictionary(dictionarySize)),
       ),
     );

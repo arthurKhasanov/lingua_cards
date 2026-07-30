@@ -1,9 +1,13 @@
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lingua_cards/core/l10n/generated/app_localizations.dart';
 import 'package:lingua_cards/core/theme/app_theme.dart';
+import 'package:lingua_cards/core/widget/app_emoji.dart';
 import 'package:lingua_cards/features/study/presentation/controller/bloc/study/study_bloc.dart';
 import 'package:lingua_cards/features/study/presentation/view/model/round_result_view_model.dart';
 import 'package:lingua_cards/features/study/presentation/view/model/study_card_view_model.dart';
@@ -58,6 +62,13 @@ Widget _wrap(Widget child, {StudyState? state}) {
   );
 }
 
+/// The arc inside the overlay, not the `CustomPaint` that `Scaffold` puts in the
+/// tree on its own.
+final Finder _arcFinder = find.descendant(
+  of: find.byType(VerdictOverlay),
+  matching: find.byType(CustomPaint),
+);
+
 void main() {
   group('StudyCardWidget', () {
     testWidgets('shows the word, the translation and the ticks', (
@@ -84,7 +95,7 @@ void main() {
       expect(find.text('окно'), findsOneWidget);
       // Three ticks always, two of them filled.
       expect(find.byType(WordProgressChecks), findsOneWidget);
-      expect(find.byIcon(CupertinoIcons.checkmark), findsNWidgets(2));
+      expect(find.byIcon(CupertinoIcons.checkmark_alt), findsNWidgets(2));
     });
 
     testWidgets('a learned word shows three ticks', (
@@ -107,7 +118,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.byIcon(CupertinoIcons.checkmark), findsNWidgets(3));
+      expect(find.byIcon(CupertinoIcons.checkmark_alt), findsNWidgets(3));
     });
   });
 
@@ -118,8 +129,8 @@ void main() {
       );
 
       // Revision 2026-07-30: the sign answers a gesture, it does not wait for one.
-      expect(find.byIcon(CupertinoIcons.hand_thumbsup_fill), findsNothing);
-      expect(find.byIcon(CupertinoIcons.hand_thumbsdown_fill), findsNothing);
+      expect(find.text(AppEmoji.thumbsUp), findsNothing);
+      expect(find.text(AppEmoji.thumbsDown), findsNothing);
     });
 
     testWidgets('pulling left shows the thumb down, on the left', (
@@ -135,14 +146,12 @@ void main() {
         ),
       );
 
-      expect(find.byIcon(CupertinoIcons.hand_thumbsdown_fill), findsOneWidget);
-      expect(find.byIcon(CupertinoIcons.hand_thumbsup_fill), findsNothing);
+      expect(find.text(AppEmoji.thumbsDown), findsOneWidget);
+      expect(find.text(AppEmoji.thumbsUp), findsNothing);
 
       // The side must match the direction of the pull; a sign appearing opposite
       // the finger would break the swipe semantics.
-      final Offset sign = tester.getCenter(
-        find.byIcon(CupertinoIcons.hand_thumbsdown_fill),
-      );
+      final Offset sign = tester.getCenter(find.text(AppEmoji.thumbsDown));
       final Offset card = tester.getCenter(find.byType(VerdictSign));
       expect(sign.dx, lessThan(card.dx));
     });
@@ -160,18 +169,14 @@ void main() {
         ),
       );
 
-      final Offset sign = tester.getCenter(
-        find.byIcon(CupertinoIcons.hand_thumbsup_fill),
-      );
+      final Offset sign = tester.getCenter(find.text(AppEmoji.thumbsUp));
       final Offset card = tester.getCenter(find.byType(VerdictSign));
       expect(sign.dx, greaterThan(card.dx));
     });
 
     testWidgets('grows with the tension', (WidgetTester tester) async {
       double signWidth(double tension) {
-        return tester
-            .getSize(find.byIcon(CupertinoIcons.hand_thumbsup_fill))
-            .width;
+        return tester.getSize(find.text(AppEmoji.thumbsUp)).width;
       }
 
       await tester.pumpWidget(
@@ -211,7 +216,7 @@ void main() {
       await tester.pumpWidget(
         _wrap(const VerdictOverlay(tension: 0, verdict: null)),
       );
-      expect(find.byType(DecoratedBox), findsNothing);
+      expect(_arcFinder, findsNothing);
 
       await tester.pumpWidget(
         _wrap(
@@ -225,7 +230,114 @@ void main() {
           ),
         ),
       );
-      expect(find.byType(DecoratedBox), findsWidgets);
+      // A painter, not a decoration: the band is an arc whose depth follows the
+      // drag, and a curve that depends on a value is not something a `BoxDecoration`
+      // can express.
+      expect(_arcFinder, findsOneWidget);
+    });
+  });
+
+  group('VerdictOverlay geometry', () {
+    /// Alpha of the painted arc at [x], on a 100×100 canvas.
+    ///
+    /// Painted for real and read back pixel by pixel. Nothing shorter answers the
+    /// question: the arc's depth is inside a `Path`, and a widget test can see the
+    /// box the painter was handed but not the shape it drew in it.
+    Future<int> alphaAt(
+      WidgetTester tester,
+      double tension,
+      int x,
+    ) async {
+      await tester.pumpWidget(
+        _wrap(
+          SizedBox(
+            width: 100,
+            height: 100,
+            child: VerdictOverlay(
+              tension: tension,
+              verdict: Verdict.translationFalse,
+            ),
+          ),
+        ),
+      );
+
+      final CustomPainter painter = tester
+          .widget<CustomPaint>(_arcFinder)
+          .painter!;
+
+      int alpha = 0;
+      await tester.runAsync(() async {
+        final ui.PictureRecorder recorder = ui.PictureRecorder();
+        painter.paint(Canvas(recorder), const Size(100, 100));
+        final ui.Image image = await recorder.endRecording().toImage(100, 100);
+        final ByteData pixels = (await image.toByteData())!;
+        // RGBA, row-major: the middle row, where the bulge is deepest.
+        alpha = pixels.getUint8((50 * 100 + x) * 4 + 3);
+        image.dispose();
+      });
+      return alpha;
+    }
+
+    testWidgets('the arc reaches a third of the width at full tension', (
+      WidgetTester tester,
+    ) async {
+      // A third, not a half (`design_tokens.md` §7): 33 of 100.
+      expect(await alphaAt(tester, 1, 5), greaterThan(0));
+      expect(await alphaAt(tester, 1, 30), greaterThan(0));
+      expect(await alphaAt(tester, 1, 40), 0);
+    });
+
+    testWidgets('the arc deepens with the drag, not just darkens', (
+      WidgetTester tester,
+    ) async {
+      // At a fifth of the way the arc is ~7 pt deep, so 25 pt in there is nothing
+      // to darken — this is the difference between a growing shape and a strip
+      // whose alpha is turned up.
+      expect(await alphaAt(tester, 0.2, 25), 0);
+      expect(await alphaAt(tester, 1, 25), greaterThan(0));
+
+      // And it still darkens where it does reach.
+      final int weak = await alphaAt(tester, 0.4, 3);
+      final int strong = await alphaAt(tester, 1, 3);
+      expect(strong, greaterThan(weak));
+    });
+
+    testWidgets('the bulge is deepest at the middle of the screen', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrap(
+          const SizedBox(
+            width: 100,
+            height: 100,
+            child: VerdictOverlay(
+              tension: 1,
+              verdict: Verdict.translationFalse,
+            ),
+          ),
+        ),
+      );
+      final CustomPainter painter = tester
+          .widget<CustomPaint>(_arcFinder)
+          .painter!;
+
+      late ByteData pixels;
+      await tester.runAsync(() async {
+        final ui.PictureRecorder recorder = ui.PictureRecorder();
+        painter.paint(Canvas(recorder), const Size(100, 100));
+        final ui.Image image = await recorder.endRecording().toImage(100, 100);
+        pixels = (await image.toByteData())!;
+        image.dispose();
+      });
+
+      int alpha(int x, int y) => pixels.getUint8((y * 100 + x) * 4 + 3);
+
+      // 30 pt in: inside the arc at mid-height, outside it near the top and the
+      // bottom. That curve is the whole point of the revision — a rectangle would
+      // be equally deep everywhere.
+      expect(alpha(30, 50), greaterThan(0));
+      expect(alpha(30, 4), 0);
+      expect(alpha(30, 96), 0);
     });
   });
 

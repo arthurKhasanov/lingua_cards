@@ -10,15 +10,29 @@ import 'package:lingua_cards/core/theme/app_durations.dart';
 class AppRouter extends RootStackRouter {
   @override
   List<AutoRoute> get routes => <AutoRoute>[
-    AutoRoute(page: HomeRoute.page, initial: true),
+    CustomRoute<void>(
+      page: HomeRoute.page,
+      initial: true,
+      // Home is a custom route only so it can react to what is pushed on top of
+      // it: it recedes while study arrives. Without that the screen the card flew
+      // out of just vanished, and a card flying away from a frozen screen is two
+      // events rather than one.
+      transitionsBuilder: _homeRecedeTransition,
+      duration: AppDurations.deckLift.duration,
+      reverseDuration: AppDurations.deckLift.duration,
+    ),
     CustomRoute<void>(
       page: StudyRoute.page,
       // Tap = lift = transition, one movement instead of "animate, then
-      // navigate". The study screen slides up from below while the deck's Hero
-      // continues into the round card; the gradient does not move at all,
+      // navigate". The deck's Hero carries the card into the round while the rest
+      // of the study screen fades up around it; the gradient does not move at all,
       // because it lives in AppShell above the router — which is what makes the
       // two screens read as one surface (`screens.md` §1.2).
-      transitionsBuilder: _liftTransition,
+      //
+      // Revision 2026-07-30: a fade, not a slide up. The screen sliding while the
+      // card flew gave two directions of travel at once, and the card — the thing
+      // the eye follows — lost the race against a whole moving screen.
+      transitionsBuilder: _studyRevealTransition,
       duration: AppDurations.deckLift.duration,
       reverseDuration: AppDurations.deckLift.duration,
       // Opaque, so home stops being painted once the transition ends. With
@@ -29,34 +43,54 @@ class AppRouter extends RootStackRouter {
     ),
   ];
 
-  static Widget _liftTransition(
+  /// Study arriving: everything except the flying card fades up in place.
+  static Widget _studyRevealTransition(
     BuildContext context,
     Animation<double> animation,
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    // Reduced motion: a crossfade instead of the lift (`design_tokens.md` §6).
+    // Reduced motion: the same crossfade, just shorter (`design_tokens.md` §6).
+    final Curve curve = MediaQuery.disableAnimationsOf(context)
+        ? AppDurations.deckLiftReduced.curve
+        : AppDurations.deckLift.curve;
+
+    return FadeTransition(
+      opacity: CurvedAnimation(parent: animation, curve: curve),
+      child: child,
+    );
+  }
+
+  /// Home stepping back as study is pushed over it.
+  ///
+  /// Driven by [secondaryAnimation] — the animation of the route that covered this
+  /// one, not of this route's own arrival.
+  static Widget _homeRecedeTransition(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
     if (MediaQuery.disableAnimationsOf(context)) {
-      return FadeTransition(
-        opacity: CurvedAnimation(
-          parent: animation,
-          curve: AppDurations.deckLiftReduced.curve,
-        ),
-        child: child,
-      );
+      return child;
     }
 
     final Animation<double> curved = CurvedAnimation(
-      parent: animation,
+      parent: secondaryAnimation,
       curve: AppDurations.deckLift.curve,
     );
 
-    return SlideTransition(
-      position: Tween<Offset>(
-        begin: const Offset(0, 1),
-        end: Offset.zero,
-      ).animate(curved),
-      child: child,
+    return FadeTransition(
+      opacity: Tween<double>(begin: 1, end: 0).animate(curved),
+      child: ScaleTransition(
+        // A small step back, not a zoom: the deck's own card is flying out of this
+        // screen, and the screen has to yield to it without competing.
+        scale: Tween<double>(
+          begin: 1,
+          end: AppDurations.screenRecedeScale,
+        ).animate(curved),
+        child: child,
+      ),
     );
   }
 }

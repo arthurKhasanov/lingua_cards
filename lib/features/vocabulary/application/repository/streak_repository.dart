@@ -5,8 +5,13 @@ import 'package:lingua_cards/features/vocabulary/domain/value_object/streak/stre
 ///
 /// **The current value lives here, not in the bloc.** A bloc is recreated with its
 /// screen, so a streak kept there would reset every time the user stepped out to
-/// home and came back — while the spec counts it across all answers. The record is
-/// persisted; the current value is memory only and starts at zero on a cold launch.
+/// home and came back — while the spec counts it across all answers.
+///
+/// **Both numbers are persisted** (revision 2026-07-30, founder's call). The
+/// current value used to be memory only, so killing the app dropped a run of
+/// correct answers on the floor — and from the user's side nothing distinguishes
+/// that from a wrong answer they never gave. A streak is a fact about their
+/// answers, and facts about answers are written down.
 abstract interface class StreakRepository {
   Stream<Streak> watch();
 

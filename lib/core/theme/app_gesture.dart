@@ -7,12 +7,24 @@
 final class AppGesture {
   const AppGesture._();
 
-  /// Fraction of screen width the card must travel to confirm an answer.
-  static const double swipeDistanceThreshold = 0.30;
+  /// Travel that confirms an answer, **in points**.
+  ///
+  /// ⚠️ Not the spec's number. `product_spec.md` §6.5 asks for 0.30 of screen
+  /// width — 112 pt on a 375 pt iPhone — and `flutter_card_swiper` cannot express
+  /// it: its `threshold` is compared against the drag in points
+  /// (`if (_cardAnimation.left.abs() > widget.threshold)`) and asserted to be
+  /// **1..100**. The word "percentage" in the package's own docs describes the
+  /// value it *reports*, not the value it takes.
+  ///
+  /// So the real ceiling is 100 pt, and 60 is the doubling the founder asked for
+  /// on 2026-07-30: 30 pt was reached by accident of the same mix-up and made the
+  /// card fly out at the smallest flick. Recorded as a deviation in
+  /// `product_spec.md` §6.5 and §11.
+  static const double swipeDistanceThresholdPt = 60;
 
-  /// Fling speed that confirms an answer regardless of distance, px/s.
-  /// Distance **or** velocity — either one is enough.
-  static const double swipeVelocityThreshold = 600;
+  /// The package's hard ceiling for the above. Named so the next person to raise
+  /// the threshold finds out why it stops here instead of guessing.
+  static const double swipeThresholdCeilingPt = 100;
 
   /// Below this the touch is not a drag yet (HIG `drag-threshold`), pt.
   static const double dragStartThreshold = 8;
@@ -23,8 +35,10 @@ final class AppGesture {
   /// Overlay alpha at the threshold.
   static const double overlayMaxAlpha = 0.85;
 
-  /// Overlay width as a fraction of card width, edge → centre.
-  static const double overlayWidthFactor = 0.55;
+  /// Depth the overlay reaches at full tension, as a fraction of **screen**
+  /// width: a third, not half (revised 2026-07-30). Half the screen stopped
+  /// reading as an answer to the gesture and became a colour wash.
+  static const double overlayWidthFactor = 0.33;
 
   // Verdict signs, §9. Vector `CupertinoIcons`, never emoji: an emoji ignores
   // the token colour, and this glyph has to fill with colour in sync with the
@@ -42,17 +56,10 @@ final class AppGesture {
   static const double verdictSignRestOpacity = 0.35;
   static const double verdictSignFadedOpacity = 0.12;
 
-  /// Tension progress: `clamp(|dx| / swipeDistanceThreshold, 0, 1)`.
+  /// Tension is **not** computed here.
   ///
-  /// The single source for tilt, overlay alpha and sign growth. They reach their
-  /// maximum exactly at the threshold **because** all three are computed from
-  /// this one value (§7, `product_spec.md` §7.2). Colour at rest is
-  /// `textSecondary`; it is a scheme colour, so it lives in [AppColors].
-  static double tension(double dx, double screenWidth) {
-    final double threshold = screenWidth * swipeDistanceThreshold;
-    if (threshold <= 0) {
-      return 0;
-    }
-    return (dx.abs() / threshold).clamp(0, 1);
-  }
+  /// It comes from `flutter_card_swiper`, which reports the drag as a percentage
+  /// of [swipeDistanceThresholdPt] and is the only thing that knows where the
+  /// finger is. A second formula living here was dead code that described a
+  /// mechanism the app does not use — removed 2026-07-30.
 }

@@ -35,6 +35,7 @@ void main() {
       final VocabularyStats stats = await WatchStats(
         pools: pools,
         streaks: streaks,
+        tally: FakeAnswerTallyRepository(),
         wordSource: FakeWordSourceRepository(_dictionary(50)),
       )().first;
 
@@ -56,6 +57,7 @@ void main() {
       final Future<List<VocabularyStats>> collected = WatchStats(
         pools: pools,
         streaks: streaks,
+        tally: FakeAnswerTallyRepository(),
         wordSource: FakeWordSourceRepository(_dictionary(50)),
       )().take(2).toList();
 
@@ -87,6 +89,7 @@ void main() {
       final Future<List<VocabularyStats>> collected = WatchStats(
         pools: pools,
         streaks: streaks,
+        tally: FakeAnswerTallyRepository(),
         wordSource: FakeWordSourceRepository(_dictionary(50)),
       )().take(2).toList();
 
@@ -111,6 +114,7 @@ void main() {
       final VocabularyStats stats = await WatchStats(
         pools: pools,
         streaks: streaks,
+        tally: FakeAnswerTallyRepository(),
         wordSource: FakeWordSourceRepository(_dictionary(50)),
       )().first;
 
@@ -134,6 +138,7 @@ void main() {
       final VocabularyStats stats = await WatchStats(
         pools: pools,
         streaks: streaks,
+        tally: FakeAnswerTallyRepository(),
         wordSource: FakeWordSourceRepository(_dictionary(50)),
       )().first;
 

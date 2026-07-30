@@ -1,14 +1,14 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_card_swiper/flutter_card_swiper.dart';
-import 'package:lingua_cards/core/router/hero_tags.dart';
 import 'package:lingua_cards/core/theme/app_durations.dart';
 import 'package:lingua_cards/core/theme/app_gesture.dart';
 import 'package:lingua_cards/core/theme/app_spacing.dart';
 import 'package:lingua_cards/features/study/presentation/view/model/study_card_view_model.dart';
+import 'package:lingua_cards/features/study/presentation/view/model/verdict_drag.dart';
 import 'package:lingua_cards/features/study/presentation/view/widget/card/study_card.dart';
-import 'package:lingua_cards/features/study/presentation/view/widget/card/verdict_overlay.dart';
-import 'package:lingua_cards/features/study/presentation/view/widget/card/verdict_sign.dart';
 import 'package:lingua_cards/features/vocabulary/domain/entity/study_card/study_card.dart';
 import 'package:lingua_cards/features/vocabulary/domain/value_object/verdict/verdict.dart';
 
@@ -23,16 +23,25 @@ import 'package:lingua_cards/features/vocabulary/domain/value_object/verdict/ver
 /// deviations from the brief in `product_spec.md` §6.5 and §11): a velocity
 /// threshold — the package confirms an answer by distance alone — and a spring
 /// snap back, because it animates a `Tween` and does not expose the physics.
+///
+/// The tension goes out through [drag] rather than into `setState` (revision
+/// 2026-07-30): the overlay it feeds now covers the whole screen and hangs above
+/// this widget, and writing a notifier keeps the per-frame rebuild to the two
+/// widgets that need it instead of the card stack.
 class SwipeCardStack extends StatefulWidget {
   const SwipeCardStack({
     required this.cards,
     required this.progressByWordId,
+    required this.drag,
     required this.onVerdict,
     super.key,
   });
 
   final List<StudyCard> cards;
   final Map<String, int> progressByWordId;
+
+  /// Written every frame of the drag, reset when the card leaves or comes back.
+  final ValueNotifier<VerdictDrag> drag;
 
   /// Fired once per confirmed answer. A snap back reports nothing (rule 4).
   final ValueChanged<Verdict> onVerdict;
@@ -42,19 +51,14 @@ class SwipeCardStack extends StatefulWidget {
 }
 
 class _SwipeCardStackState extends State<SwipeCardStack> {
-  /// Tension of the current drag, 0..1 — the single `t` behind the tilt, the
-  /// overlay and the sign, so all three peak exactly at the threshold.
-  double _tension = 0;
-  Verdict? _side;
-
   /// True while the card is past the threshold. Reset on the way back, so
   /// crossing again fires the haptic again — once per crossing (rule 2).
   bool _isPastThreshold = false;
 
   void _onOffsetChanged(int horizontalPercentage) {
-    // The package reports the offset as a percentage of card width; our threshold
-    // is a fraction of screen width, and `threshold` below is set from it, so the
-    // percentage is already relative to the same distance.
+    // The package reports the drag as a percentage of its own `threshold`, which
+    // is `swipeDistanceThresholdPt`. So 100 here *is* the answer threshold, and
+    // dividing by it gives the same `t` the tilt and the sign run on.
     final double tension = (horizontalPercentage.abs() / 100).clamp(0.0, 1.0);
     final Verdict? side = horizontalPercentage == 0
         ? null
@@ -71,20 +75,12 @@ class _SwipeCardStackState extends State<SwipeCardStack> {
       _isPastThreshold = false;
     }
 
-    if (tension != _tension || side != _side) {
-      setState(() {
-        _tension = tension;
-        _side = side;
-      });
-    }
+    widget.drag.value = VerdictDrag(tension: tension, side: side);
   }
 
   bool _onSwipe(int previousIndex, int? currentIndex, CardSwiperDirection dir) {
     _isPastThreshold = false;
-    setState(() {
-      _tension = 0;
-      _side = null;
-    });
+    widget.drag.value = const VerdictDrag.resting();
 
     // `CardSwiperDirection` is an angle wrapped in a class, not an enum, so this
     // is a comparison rather than a switch — and `isCloseTo` is the package's own
@@ -102,73 +98,65 @@ class _SwipeCardStackState extends State<SwipeCardStack> {
   }
 
   @override
+  void dispose() {
+    // The notifier outlives this widget — it belongs to the screen — so the layer
+    // above must not be left holding a tension from a card that is gone.
+    widget.drag.value = const VerdictDrag.resting();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: <Widget>[
-        CardSwiper(
-          cardsCount: widget.cards.length,
-          // One card on screen. Two made the deck's own layers visible around the
-          // edges of the active card, and `screens.md` §2.3 describes a single
-          // card here — the stack belongs to home.
-          numberOfCardsDisplayed: 1,
-          isLoop: false,
-          padding: EdgeInsets.zero,
-          // Percentage of card width that confirms an answer.
-          threshold: (AppGesture.swipeDistanceThreshold * 100).round(),
-          maxAngle: AppGesture.cardMaxTiltDeg,
-          // The package tilts and scales the card behind the top one by default;
-          // here the stack is a single visible card, so both are neutralised.
-          duration: AppDurations.cardFlyOut.duration,
-          allowedSwipeDirection: const AllowedSwipeDirection.only(
-            left: true,
-            right: true,
-          ),
-          backCardOffset: Offset.zero,
-          onSwipe: _onSwipe,
-          cardBuilder:
-              (
-                BuildContext context,
-                int index,
-                int horizontalOffsetPercentage,
-                int verticalOffsetPercentage,
-              ) {
-                if (index == 0) {
-                  // Reading the offset during a build and then calling setState is
-                  // not allowed, so the update is deferred by one frame.
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (mounted) {
-                      _onOffsetChanged(horizontalOffsetPercentage);
-                    }
-                  });
+    return CardSwiper(
+      cardsCount: widget.cards.length,
+      // Two cards, so the round looks like the deck the user tapped (revision
+      // 2026-07-30, replaces the single card of the same day). The one behind is
+      // deliberately blank — see `cardBuilder` — so the stack reads as a stack
+      // without spoiling the next word.
+      numberOfCardsDisplayed: min(2, widget.cards.length),
+      isLoop: false,
+      padding: EdgeInsets.zero,
+      // Points of travel, not a percentage: the package compares this against the
+      // drag itself and asserts 1..100 (`AppGesture.swipeDistanceThresholdPt`).
+      threshold: AppGesture.swipeDistanceThresholdPt.round(),
+      maxAngle: AppGesture.cardMaxTiltDeg,
+      // The card behind peeks out *above* the face card, and by the same step the
+      // home deck uses — this is the same object, seen on the next screen.
+      scale: AppSpacing.deckBackCardScale,
+      duration: AppDurations.cardFlyOut.duration,
+      allowedSwipeDirection: const AllowedSwipeDirection.only(
+        left: true,
+        right: true,
+      ),
+      backCardOffset: const Offset(0, -AppSpacing.sm),
+      onSwipe: _onSwipe,
+      cardBuilder:
+          (
+            BuildContext context,
+            int index,
+            int horizontalOffsetPercentage,
+            int verticalOffsetPercentage,
+          ) {
+            if (index == 0) {
+              // Reading the offset during a build and then writing the notifier
+              // is not allowed either, so the update is deferred by one frame.
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) {
+                  _onOffsetChanged(horizontalOffsetPercentage);
                 }
+              });
+            }
 
-                final StudyCard card = widget.cards[index];
-                final Widget cardWidget = StudyCardWidget(
-                  model: StudyCardViewModel.of(card, widget.progressByWordId),
-                );
-
-                return AspectRatio(
-                  aspectRatio: AppSpacing.cardAspectRatio,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: <Widget>[
-                      // Only the top card takes the tag: two Heroes sharing one tag
-                      // on the same screen is an error, and the deck continues into
-                      // the card the user is about to answer.
-                      if (index == 0)
-                        Hero(tag: HeroTags.studyCard, child: cardWidget)
-                      else
-                        cardWidget,
-                      if (index == 0) ...<Widget>[
-                        VerdictOverlay(tension: _tension, verdict: _side),
-                        VerdictSign(tension: _tension, verdict: _side),
-                      ],
-                    ],
-                  ),
-                );
-              },
-        ),
-      ],
+            // Every card carries its word, the ones behind included (founder's
+            // call, 2026-07-30). The first version drew them blank so the next
+            // word would not be given away — but only a sliver of the card behind
+            // is visible, the word on it is never legible, and a blank card in a
+            // stack of written ones reads as a rendering fault.
+            final StudyCard card = widget.cards[index];
+            return StudyCardWidget(
+              model: StudyCardViewModel.of(card, widget.progressByWordId),
+            );
+          },
     );
   }
 }

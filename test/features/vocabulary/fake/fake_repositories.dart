@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:lingua_cards/core/error/failure.dart';
 import 'package:lingua_cards/core/error/result.dart';
+import 'package:lingua_cards/features/vocabulary/application/repository/answer_tally_repository.dart';
 import 'package:lingua_cards/features/vocabulary/application/repository/streak_repository.dart';
 import 'package:lingua_cards/features/vocabulary/application/repository/word_pool_repository.dart';
 import 'package:lingua_cards/features/vocabulary/application/repository/word_source_repository.dart';
 import 'package:lingua_cards/features/vocabulary/domain/entity/word/word.dart';
+import 'package:lingua_cards/features/vocabulary/domain/value_object/answer_tally/answer_tally.dart';
 import 'package:lingua_cards/features/vocabulary/domain/value_object/streak/streak.dart';
 import 'package:lingua_cards/features/vocabulary/domain/value_object/word_pool/word_pool.dart';
 
@@ -99,6 +101,32 @@ class FakeStreakRepository implements StreakRepository {
     streak = isCorrect ? streak.onCorrect() : streak.onWrong();
     _controller.add(streak);
     return Ok<Streak>(streak);
+  }
+
+  void dispose() => _controller.close();
+}
+
+class FakeAnswerTallyRepository implements AnswerTallyRepository {
+  FakeAnswerTallyRepository([this.tally = const AnswerTally.empty()]);
+
+  AnswerTally tally;
+
+  final List<bool> registered = <bool>[];
+  final StreamController<AnswerTally> _controller =
+      StreamController<AnswerTally>.broadcast();
+
+  @override
+  Stream<AnswerTally> watch() => _controller.stream;
+
+  @override
+  Future<Result<AnswerTally>> read() async => Ok<AnswerTally>(tally);
+
+  @override
+  Future<Result<AnswerTally>> registerAnswer({required bool isCorrect}) async {
+    registered.add(isCorrect);
+    tally = tally.withAnswer(isCorrect: isCorrect);
+    _controller.add(tally);
+    return Ok<AnswerTally>(tally);
   }
 
   void dispose() => _controller.close();

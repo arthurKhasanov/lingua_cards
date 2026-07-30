@@ -2,12 +2,14 @@ import 'dart:async';
 
 import 'package:injectable/injectable.dart';
 import 'package:lingua_cards/core/error/result.dart';
+import 'package:lingua_cards/features/vocabulary/application/repository/answer_tally_repository.dart';
 import 'package:lingua_cards/features/vocabulary/application/repository/streak_repository.dart';
 import 'package:lingua_cards/features/vocabulary/application/repository/word_pool_repository.dart';
 import 'package:lingua_cards/features/vocabulary/application/repository/word_source_repository.dart';
 import 'package:lingua_cards/features/vocabulary/domain/entity/vocabulary_stats/vocabulary_stats.dart';
 import 'package:lingua_cards/features/vocabulary/domain/entity/word/word.dart';
 import 'package:lingua_cards/features/vocabulary/domain/helpers/learning_rules.dart';
+import 'package:lingua_cards/features/vocabulary/domain/value_object/answer_tally/answer_tally.dart';
 import 'package:lingua_cards/features/vocabulary/domain/value_object/streak/streak.dart';
 import 'package:lingua_cards/features/vocabulary/domain/value_object/word_pool/word_pool.dart';
 
@@ -29,13 +31,16 @@ class WatchStats {
   const WatchStats({
     required WordPoolRepository pools,
     required StreakRepository streaks,
+    required AnswerTallyRepository tally,
     required WordSourceRepository wordSource,
   }) : _pools = pools,
        _streaks = streaks,
+       _tally = tally,
        _wordSource = wordSource;
 
   final WordPoolRepository _pools;
   final StreakRepository _streaks;
+  final AnswerTallyRepository _tally;
   final WordSourceRepository _wordSource;
 
   Stream<VocabularyStats> call() async* {
@@ -64,8 +69,11 @@ class WatchStats {
     final Stream<Streak> streaks = _streaks.watch().transform(
       _startWith<Streak>(_readStreak),
     );
+    final Stream<AnswerTally> tally = _tally.watch().transform(
+      _startWith<AnswerTally>(_readTally),
+    );
 
-    return _combine(pools, streaks, total);
+    return _combine(pools, streaks, tally, total);
   }
 
   Future<PoolsSnapshot> _readPools() async {
@@ -86,6 +94,14 @@ class WatchStats {
     };
   }
 
+  Future<AnswerTally> _readTally() async {
+    final Result<AnswerTally> result = await _tally.read();
+    return switch (result) {
+      Ok<AnswerTally>(:final AnswerTally value) => value,
+      Err<AnswerTally>() => const AnswerTally.empty(),
+    };
+  }
+
   /// Prepends the value of [initial] to a stream.
   static StreamTransformer<T, T> _startWith<T>(Future<T> Function() initial) {
     return StreamTransformer<T, T>.fromBind((Stream<T> source) async* {
@@ -97,6 +113,7 @@ class WatchStats {
   static Stream<VocabularyStats> _combine(
     Stream<PoolsSnapshot> pools,
     Stream<Streak> streaks,
+    Stream<AnswerTally> tally,
     int total,
   ) {
     final StreamController<VocabularyStats> controller =
@@ -104,22 +121,28 @@ class WatchStats {
 
     PoolsSnapshot? lastPools;
     Streak? lastStreak;
+    AnswerTally? lastTally;
     late StreamSubscription<PoolsSnapshot> poolsSub;
     late StreamSubscription<Streak> streakSub;
+    late StreamSubscription<AnswerTally> tallySub;
 
     void emit() {
       final PoolsSnapshot? snapshot = lastPools;
       final Streak? streak = lastStreak;
-      // Waits for one value from each side: a half-filled screen would show a
+      final AnswerTally? answers = lastTally;
+      // Waits for one value from every side: a half-filled screen would show a
       // record of zero next to real counts.
-      if (snapshot == null || streak == null) {
+      if (snapshot == null || streak == null || answers == null) {
         return;
       }
       controller.add(
         VocabularyStats(
           learned: snapshot.idsIn(WordPool.learned).length,
           learning: LearningRules.countInProgress(snapshot.progressByWordId),
+          currentStreak: streak.current,
           bestStreak: streak.best,
+          correct: answers.correct,
+          wrong: answers.wrong,
           total: total,
         ),
       );
@@ -127,11 +150,11 @@ class WatchStats {
 
     controller.onListen = () {
       int finished = 0;
-      // Closes once both sides are done, so the controller cannot outlive its
+      // Closes once every side is done, so the controller cannot outlive its
       // sources — a stream nobody can close is a leak the analyzer is right about.
       void onDone() {
         finished++;
-        if (finished == 2) {
+        if (finished == 3) {
           controller.close();
         }
       }
@@ -144,10 +167,15 @@ class WatchStats {
         lastStreak = value;
         emit();
       }, onDone: onDone);
+      tallySub = tally.listen((AnswerTally value) {
+        lastTally = value;
+        emit();
+      }, onDone: onDone);
     };
     controller.onCancel = () async {
       await poolsSub.cancel();
       await streakSub.cancel();
+      await tallySub.cancel();
       await controller.close();
     };
 

@@ -8,6 +8,13 @@ import 'package:flutter/material.dart';
 ///
 /// Styles carry no colour. Colour comes from [AppColors] at the call site,
 /// because the same style is used on `surface` and on `surfaceGlass`.
+///
+/// **Every style states its own weight, including Regular.** A `TextStyle` with
+/// `inherit: true` takes anything it leaves out from the ambient
+/// [DefaultTextStyle], and the ambient default is not always the one under a
+/// `Material`: inside a `Hero` flight it is `MaterialApp`'s deliberately ugly
+/// `_errorTextStyle` — `w900`, monospace, double yellow underline. Naming the
+/// weight makes the token table above true wherever the widget is built.
 final class AppTypography {
   const AppTypography._();
 
@@ -36,10 +43,18 @@ final class AppTypography {
   );
 
   /// Proposed translation.
-  static const TextStyle translation = TextStyle(fontSize: 22, height: 1.25);
+  static const TextStyle translation = TextStyle(
+    fontSize: 22,
+    fontWeight: FontWeight.w400,
+    height: 1.25,
+  );
 
   /// Home state texts.
-  static const TextStyle body = TextStyle(fontSize: 17, height: 1.4);
+  static const TextStyle body = TextStyle(
+    fontSize: 17,
+    fontWeight: FontWeight.w400,
+    height: 1.4,
+  );
 
   /// «Начать заново», «Готово», deck caption.
   static const TextStyle button = TextStyle(
@@ -56,7 +71,11 @@ final class AppTypography {
   );
 
   /// «рекорд 7».
-  static const TextStyle footnote = TextStyle(fontSize: 13, height: 1.3);
+  static const TextStyle footnote = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w400,
+    height: 1.3,
+  );
 
   /// Upper bound of the system text scale factor.
   ///

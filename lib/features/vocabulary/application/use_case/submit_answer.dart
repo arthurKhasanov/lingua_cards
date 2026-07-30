@@ -1,5 +1,6 @@
 import 'package:injectable/injectable.dart';
 import 'package:lingua_cards/core/error/result.dart';
+import 'package:lingua_cards/features/vocabulary/application/repository/answer_tally_repository.dart';
 import 'package:lingua_cards/features/vocabulary/application/repository/streak_repository.dart';
 import 'package:lingua_cards/features/vocabulary/application/repository/word_pool_repository.dart';
 import 'package:lingua_cards/features/vocabulary/domain/entity/answer/answer.dart';
@@ -23,11 +24,14 @@ class SubmitAnswer {
   const SubmitAnswer({
     required WordPoolRepository pools,
     required StreakRepository streaks,
+    required AnswerTallyRepository tally,
   }) : _pools = pools,
-       _streaks = streaks;
+       _streaks = streaks,
+       _tally = tally;
 
   final WordPoolRepository _pools;
   final StreakRepository _streaks;
+  final AnswerTallyRepository _tally;
 
   Future<Result<Answer>> call({
     required StudyCard card,
@@ -35,9 +39,11 @@ class SubmitAnswer {
   }) async {
     final bool isCorrect = LearningRules.isAnswerCorrect(card, verdict);
 
-    // The streak moves on every answer, including answers on learned words:
-    // rule 7 knows nothing about pools.
+    // Both counters move on every answer, including answers on learned words:
+    // rule 7 knows nothing about pools. The tally is what home's accuracy is
+    // computed from, so an answer that skipped it would make the percentage lie.
     await _streaks.registerAnswer(isCorrect: isCorrect);
+    await _tally.registerAnswer(isCorrect: isCorrect);
 
     final Result<PoolsSnapshot> poolsResult = await _pools.read();
     final PoolsSnapshot snapshot = switch (poolsResult) {

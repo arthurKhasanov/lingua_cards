@@ -35,6 +35,10 @@ class RoundResultPanel extends StatelessWidget {
             padding: const EdgeInsets.all(AppSpacing.cardPadding),
             child: Column(
               mainAxisSize: MainAxisSize.min,
+              // Centred: the panel now fills the card's own rectangle (the result
+              // takes the card's place, rule 11), and content pinned to the top of
+              // it would leave a hole where the card used to be.
+              mainAxisAlignment: MainAxisAlignment.center,
               children: <Widget>[
                 ResultRing(
                   fraction: model.ringFraction,

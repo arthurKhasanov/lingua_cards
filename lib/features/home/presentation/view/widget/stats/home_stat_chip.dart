@@ -13,9 +13,9 @@ import 'package:lingua_cards/features/home/presentation/view/widget/stats/rollin
 
 /// One glass chip: a number over its caption.
 ///
-/// Takes only configuration — which of the three it is — and reads the number
-/// itself from the bloc. Passing the value in from the row would rebuild all three
-/// chips whenever any one of them changed.
+/// Takes only configuration — which one it is — and reads the number itself from
+/// the bloc. Passing the value in from the row would rebuild every chip whenever
+/// any one of them changed.
 ///
 /// Colour on a glass backing rather than straight on the gradient: `primary` gives
 /// 4.39:1 on the dark stop and fails AA (`design_tokens.md`, rule 3).
@@ -81,9 +81,7 @@ class HomeStatChip extends StatelessWidget {
 
   String _caption(BuildContext context) => switch (kind) {
     HomeStatKind.learned => context.l10n.homeStatsLearned,
-    // «Изучаю» — first person on purpose: it reads as "what I am learning", which
-    // is why the 1..2 rule behind it needs no footnote (`screens.md` §1.1).
-    HomeStatKind.learning => context.l10n.homeStatsLearning,
+    HomeStatKind.currentStreak => context.l10n.homeStatsStreak,
     HomeStatKind.bestStreak => context.l10n.homeStatsBestStreak,
   };
 }

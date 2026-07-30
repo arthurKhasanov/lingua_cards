@@ -12,10 +12,26 @@ class AppLocalizationsRu extends AppLocalizations {
   String get homeStatsLearned => 'Выучено';
 
   @override
-  String get homeStatsLearning => 'Изучаю';
+  String get homeStatsBestStreak => 'Лучший стрик';
 
   @override
-  String get homeStatsBestStreak => 'Лучший стрик';
+  String get homeStatsStreak => 'Стрик';
+
+  @override
+  String get homeAnswersCorrect => 'Верно';
+
+  @override
+  String get homeAnswersWrong => 'Ошибок';
+
+  @override
+  String homeAccuracy(int percent) {
+    return '$percent% точность';
+  }
+
+  @override
+  String homeProgress(int learned, int total) {
+    return '$learned из $total';
+  }
 
   @override
   String get homeStartButton => 'Начать изучение';
@@ -39,7 +55,18 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get studyCloseButton => 'Закрыть';
+
+  @override
   String get studyWordLearned => 'Слово выучено';
+
+  @override
+  String studyRoundCounter(int position, int total) {
+    return '$position / $total';
+  }
+
+  @override
+  String get studySwipeHint => 'Вправо — перевод верный, влево — ложный';
 
   @override
   String roundResultScore(int correct, int total) {

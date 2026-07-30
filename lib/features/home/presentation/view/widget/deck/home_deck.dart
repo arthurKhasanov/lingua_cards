@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:lingua_cards/core/extensions/build_context_x.dart';
+import 'package:lingua_cards/core/router/hero_flight.dart';
 import 'package:lingua_cards/core/router/hero_tags.dart';
 import 'package:lingua_cards/core/theme/app_durations.dart';
 import 'package:lingua_cards/core/theme/app_spacing.dart';
 import 'package:lingua_cards/core/theme/app_typography.dart';
+import 'package:lingua_cards/core/widget/app_emoji.dart';
 import 'package:lingua_cards/features/home/presentation/view/widget/deck/deck_card_layer.dart';
 
 /// The deck: three cards, and the way into a round.
@@ -28,8 +30,7 @@ class HomeDeck extends StatefulWidget {
   State<HomeDeck> createState() => _HomeDeckState();
 }
 
-class _HomeDeckState extends State<HomeDeck>
-    with SingleTickerProviderStateMixin {
+class _HomeDeckState extends State<HomeDeck> with SingleTickerProviderStateMixin {
   /// Resting offsets: negative, because the stack peeks out above the top card.
   static const double _secondLayerOffset = -AppSpacing.sm;
   static const double _thirdLayerOffset = -(AppSpacing.md + AppSpacing.xs);
@@ -38,10 +39,7 @@ class _HomeDeckState extends State<HomeDeck>
   /// own — one step up the scale is exactly the "twice as high" that was asked for.
   static const double _nudgeHeight = AppSpacing.sm;
 
-  late final AnimationController _nudge = AnimationController(
-    vsync: this,
-    duration: AppDurations.deckNudgeCycle,
-  );
+  late final AnimationController _nudge = AnimationController(vsync: this, duration: AppDurations.deckNudgeCycle);
 
   /// One rise-and-fall inside the cycle, then stillness until it repeats.
   ///
@@ -56,25 +54,18 @@ class _HomeDeckState extends State<HomeDeck>
   Animation<double> _riseAnimation({required double begin}) {
     final int riseMs = AppDurations.deckNudgeRise.duration.inMilliseconds;
     final int settleMs = AppDurations.deckNudgeSettle.duration.inMilliseconds;
-    final double jumpFraction =
-        (riseMs + settleMs) / AppDurations.deckNudgeCycle.inMilliseconds;
+    final double jumpFraction = (riseMs + settleMs) / AppDurations.deckNudgeCycle.inMilliseconds;
 
     // Up, then down with a bounce. Each phase carries its own curve and its own
     // share of the sequence, weighted by its duration — the weights are the
     // durations, so changing a token changes the timing and nothing else.
     return TweenSequence<double>(<TweenSequenceItem<double>>[
       TweenSequenceItem<double>(
-        tween: Tween<double>(
-          begin: 0,
-          end: 1,
-        ).chain(CurveTween(curve: AppDurations.deckNudgeRise.curve)),
+        tween: Tween<double>(begin: 0, end: 1).chain(CurveTween(curve: AppDurations.deckNudgeRise.curve)),
         weight: riseMs.toDouble(),
       ),
       TweenSequenceItem<double>(
-        tween: Tween<double>(
-          begin: 1,
-          end: 0,
-        ).chain(CurveTween(curve: AppDurations.deckNudgeSettle.curve)),
+        tween: Tween<double>(begin: 1, end: 0).chain(CurveTween(curve: AppDurations.deckNudgeSettle.curve)),
         weight: settleMs.toDouble(),
       ),
     ]).animate(
@@ -136,10 +127,7 @@ class _HomeDeckState extends State<HomeDeck>
           // Room above for the layers that peek out, plus the between-sections gap
           // below; without it the deck fills the screen edge to edge and the top of
           // the stack is clipped by the Expanded around it.
-          padding: const EdgeInsets.only(
-            top: AppSpacing.xxl,
-            bottom: AppSpacing.lg,
-          ),
+          padding: const EdgeInsets.only(top: AppSpacing.xxl, bottom: AppSpacing.lg),
           child: AspectRatio(
             aspectRatio: AppSpacing.cardAspectRatio,
             child: AnimatedBuilder(
@@ -149,14 +137,12 @@ class _HomeDeckState extends State<HomeDeck>
                   alignment: Alignment.center,
                   children: <Widget>[
                     DeckCardLayer(
-                      offsetY:
-                          _thirdLayerOffset - _thirdRise.value * _nudgeHeight,
+                      offsetY: _thirdLayerOffset - _thirdRise.value * _nudgeHeight,
                       scale: 0.92,
                       isTop: false,
                     ),
                     DeckCardLayer(
-                      offsetY:
-                          _secondLayerOffset - _secondRise.value * _nudgeHeight,
+                      offsetY: _secondLayerOffset - _secondRise.value * _nudgeHeight,
                       scale: 0.96,
                       isTop: false,
                     ),
@@ -167,16 +153,27 @@ class _HomeDeckState extends State<HomeDeck>
               },
               child: Hero(
                 tag: HeroTags.studyCard,
+                // One card becoming the other, rather than the round's card
+                // standing in for the deck's from the first frame.
+                flightShuttleBuilder: crossfadeHeroFlight,
                 child: DeckCardLayer(
                   offsetY: 0,
                   scale: 1,
                   isTop: true,
-                  child: Text(
-                    context.l10n.homeStartButton,
-                    textAlign: TextAlign.center,
-                    style: AppTypography.button.copyWith(
-                      color: context.colors.primary,
-                    ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      // The flame over the caption, at `displayNumber` size: the
+                      // face of the deck is what the whole home screen points at,
+                      // and a card with only 17 pt of text on it reads as empty.
+                      Text(AppEmoji.flame, style: AppTypography.displayNumber.copyWith(fontSize: 152)),
+                      const SizedBox(height: AppSpacing.md),
+                      Text(
+                        context.l10n.homeStartButton,
+                        textAlign: TextAlign.center,
+                        style: AppTypography.button.copyWith(color: context.colors.primary),
+                      ),
+                    ],
                   ),
                 ),
               ),

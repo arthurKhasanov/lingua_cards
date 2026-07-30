@@ -51,7 +51,10 @@ void main() {
           state: const StatisticsLoaded(
             stats: VocabularyStats(
               learned: 12,
-              learning: 4,
+              learning: 0,
+              currentStreak: 0,
+              correct: 0,
+              wrong: 0,
               bestStreak: 7,
               total: 50,
             ),
@@ -71,7 +74,10 @@ void main() {
           state: const StatisticsLoaded(
             stats: VocabularyStats(
               learned: 12,
-              learning: 4,
+              learning: 0,
+              currentStreak: 0,
+              correct: 0,
+              wrong: 0,
               bestStreak: 7,
               total: 50,
             ),
@@ -94,7 +100,10 @@ void main() {
           state: const StatisticsLoaded(
             stats: VocabularyStats(
               learned: 12,
-              learning: 4,
+              learning: 0,
+              currentStreak: 0,
+              correct: 0,
+              wrong: 0,
               bestStreak: 7,
               total: 50,
             ),
@@ -113,7 +122,7 @@ void main() {
     ) async {
       await tester.pumpWidget(
         _wrap(
-          const HomeStatChip(kind: HomeStatKind.learning),
+          const HomeStatChip(kind: HomeStatKind.bestStreak),
           state: const StatisticsLoaded(stats: VocabularyStats.empty()),
         ),
       );
@@ -278,6 +287,9 @@ void main() {
             stats: VocabularyStats(
               learned: 50,
               learning: 0,
+              currentStreak: 0,
+              correct: 0,
+              wrong: 0,
               bestStreak: 9,
               total: 50,
             ),

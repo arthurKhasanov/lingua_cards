@@ -19,16 +19,22 @@ import 'package:hive/hive.dart';
 /// source of truth that can disagree with the first. Decision logged in
 /// `docs/_core/decisions.md` (2026-07-30).
 class HiveBoxes {
-  const HiveBoxes({required this.pools, required this.streak});
+  const HiveBoxes({
+    required this.pools,
+    required this.streak,
+    required this.answers,
+  });
 
   static const String poolsBoxName = 'pools';
   static const String streakBoxName = 'streak';
+  static const String answersBoxName = 'answers';
 
-  /// Opens both, each on its own: a partial failure costs one box, not both.
+  /// Opens each on its own: a partial failure costs one box, not all of them.
   static Future<HiveBoxes> open() async {
     return HiveBoxes(
       pools: await _open(poolsBoxName),
       streak: await _open(streakBoxName),
+      answers: await _open(answersBoxName),
     );
   }
 
@@ -50,6 +56,11 @@ class HiveBoxes {
   /// Three pools of word ids plus the per-word progress map.
   final Box<dynamic>? pools;
 
-  /// Best streak.
+  /// Current and best streak.
   final Box<dynamic>? streak;
+
+  /// Right and wrong answers, all-time. Its own box rather than two more keys in
+  /// `streak`: the box name is documentation, and «streak» holding a tally would
+  /// be the kind of small lie that costs an hour a year from now.
+  final Box<dynamic>? answers;
 }

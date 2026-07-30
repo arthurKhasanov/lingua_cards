@@ -51,7 +51,7 @@ void main() {
         random: Random(42),
       ),
       restartRound: RestartRound(wordSource: source, random: Random(7)),
-      submitAnswer: SubmitAnswer(pools: pools, streaks: streaks),
+      submitAnswer: SubmitAnswer(pools: pools, streaks: streaks, tally: FakeAnswerTallyRepository()),
       streaks: streaks,
       pools: pools,
     );

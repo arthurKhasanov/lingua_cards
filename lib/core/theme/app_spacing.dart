@@ -32,6 +32,14 @@ final class AppSpacing {
   /// 3:4 — study card and the top card of the deck.
   static const double cardAspectRatio = 0.75;
 
+  /// Width of the card behind the face one, as a fraction of it.
+  ///
+  /// Shared by the home deck and the round's stack: the second card of a deck the
+  /// user tapped must not change size on the next screen. Horizontal only on home
+  /// — a 447 pt card shrunk on both axes loses more height than the 8 pt it is
+  /// offset by, and the stack collapses into one card (`screens.md` §1.2).
+  static const double deckBackCardScale = 0.96;
+
   // Indicators, §8. Two things that must never read as one: a round pip is a
   // circle with no glyph, a word tick is a rounded square with a checkmark.
 

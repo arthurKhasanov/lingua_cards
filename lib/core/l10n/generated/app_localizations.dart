@@ -100,17 +100,41 @@ abstract class AppLocalizations {
   /// **'Выучено'**
   String get homeStatsLearned;
 
-  /// Home: label under the count of words with progress 1..2
-  ///
-  /// In ru, this message translates to:
-  /// **'Изучаю'**
-  String get homeStatsLearning;
-
   /// Home: label under the all-time best streak, not a per-session value
   ///
   /// In ru, this message translates to:
   /// **'Лучший стрик'**
   String get homeStatsBestStreak;
+
+  /// Home: label under the current streak, the run happening right now
+  ///
+  /// In ru, this message translates to:
+  /// **'Стрик'**
+  String get homeStatsStreak;
+
+  /// Home: label before the all-time count of correct answers
+  ///
+  /// In ru, this message translates to:
+  /// **'Верно'**
+  String get homeAnswersCorrect;
+
+  /// Home: label before the all-time count of wrong answers
+  ///
+  /// In ru, this message translates to:
+  /// **'Ошибок'**
+  String get homeAnswersWrong;
+
+  /// Home: share of correct answers of all answers, all-time
+  ///
+  /// In ru, this message translates to:
+  /// **'{percent}% точность'**
+  String homeAccuracy(int percent);
+
+  /// Home: caption over the progress bar — words learned out of the dictionary
+  ///
+  /// In ru, this message translates to:
+  /// **'{learned} из {total}'**
+  String homeProgress(int learned, int total);
 
   /// Home: caption on the deck that opens the study screen
   ///
@@ -148,11 +172,29 @@ abstract class AppLocalizations {
   /// **'рекорд {value}'**
   String studyBestStreakShort(int value);
 
+  /// Study: accessibility label of the close button that returns to home; the button itself is a glyph
+  ///
+  /// In ru, this message translates to:
+  /// **'Закрыть'**
+  String get studyCloseButton;
+
   /// Study: alert text over the emoji when a word reached the learned pool
   ///
   /// In ru, this message translates to:
   /// **'Слово выучено'**
   String get studyWordLearned;
+
+  /// Study: position in the round under the pip strip — the pips carry correctness, this carries how far along the round is
+  ///
+  /// In ru, this message translates to:
+  /// **'{position} / {total}'**
+  String studyRoundCounter(int position, int total);
+
+  /// Study: standing hint under the card. States the meaning of the swipe, not that it advances: the verdict signs are hidden until the gesture starts, so this is the only thing explaining the mechanic before the first swipe
+  ///
+  /// In ru, this message translates to:
+  /// **'Вправо — перевод верный, влево — ложный'**
+  String get studySwipeHint;
 
   /// Round result: correct answers out of total cards, inside the ring
   ///

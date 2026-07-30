@@ -1,23 +1,32 @@
 import 'dart:ui' show lerpDouble;
 
-import 'package:flutter/cupertino.dart';
-import 'package:lingua_cards/core/extensions/build_context_x.dart';
+import 'package:flutter/material.dart';
 import 'package:lingua_cards/core/theme/app_gesture.dart';
+import 'package:lingua_cards/core/widget/app_emoji.dart';
 import 'package:lingua_cards/features/vocabulary/domain/value_object/verdict/verdict.dart';
 
 /// 👍 / 👎 — what the swipe *claims* about the translation.
 ///
-/// Revision 2026-07-30: invisible while the card rests, slides in from the edge
-/// **on the side being pulled**, on top of the card. The side matches the
+/// Revision 2026-07-30: invisible while the card rests, slides in from the screen
+/// edge **on the side being pulled**, above everything. The side matches the
 /// direction of the gesture and that is the whole point — a sign appearing
 /// opposite the finger would confuse, and confused swipe semantics break the
 /// understanding of the entire mechanic.
 ///
-/// On top of the card rather than beside it because the card is as wide as the
-/// screen minus its inset: on the side being pulled there is no free space at all.
+/// It rides the same screen-wide layer as the overlay, so the slide really does
+/// start off-screen: the sign is translated fully past the edge at rest and comes
+/// to `verdictSignInset` from it at the threshold.
 ///
-/// A vector glyph, never an emoji: an emoji ignores the token colour, and this
-/// sign has to fill with `verdictTrue`/`verdictFalse` in step with the overlay.
+/// **Emoji, not a vector glyph** *(revision 2026-07-30, founder's call)*. The
+/// glyphs were chosen so the sign could fill with `verdictTrue`/`verdictFalse` as
+/// the card is dragged; an emoji ignores colour, so that colouring is gone. What
+/// carries the tension now is size and opacity — and the overlay behind it, which
+/// still takes the verdict colour and is the larger signal of the two.
+///
+/// The right-hand sign is **mirrored about the vertical axis**. Both emoji are
+/// drawn with the hand entering from the left, which reads correctly on the left
+/// edge and backwards on the right; mirroring turns the thumb to face into the
+/// screen, the way a hand reaching in from that edge would.
 class VerdictSign extends StatelessWidget {
   const VerdictSign({required this.tension, required this.verdict, super.key});
 
@@ -41,30 +50,33 @@ class VerdictSign extends StatelessWidget {
       AppGesture.verdictSignSizeMax,
       tension,
     )!;
-    final Color color = Color.lerp(
-      context.colors.textSecondary,
-      isCorrectSide ? context.colors.verdictTrue : context.colors.verdictFalse,
-      tension,
-    )!;
+    // Fully behind the edge at rest, fully inside at the threshold. The distance
+    // to travel is the sign plus its inset — anything less would leave a sliver
+    // of glyph parked at the edge before the gesture starts.
+    final double hidden = (size + AppGesture.verdictSignInset) * (1 - tension);
 
     return IgnorePointer(
       child: Align(
         alignment: isCorrectSide ? Alignment.centerRight : Alignment.centerLeft,
         child: Padding(
-          padding: EdgeInsets.only(
-            // Slides out from behind the edge: fully hidden at rest, fully inside
-            // at the threshold.
-            left: isCorrectSide ? 0 : AppGesture.verdictSignInset * tension,
-            right: isCorrectSide ? AppGesture.verdictSignInset * tension : 0,
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppGesture.verdictSignInset,
           ),
-          child: Opacity(
-            opacity: tension.clamp(0, 1),
-            child: Icon(
-              isCorrectSide
-                  ? CupertinoIcons.hand_thumbsup_fill
-                  : CupertinoIcons.hand_thumbsdown_fill,
-              size: size,
-              color: color,
+          child: Transform.translate(
+            offset: Offset(isCorrectSide ? hidden : -hidden, 0),
+            child: Opacity(
+              opacity: tension.clamp(0, 1),
+              child: Transform(
+                alignment: Alignment.center,
+                // Mirrored on the right only: see the class doc.
+                transform: isCorrectSide
+                    ? Matrix4.diagonal3Values(-1, 1, 1)
+                    : Matrix4.identity(),
+                child: Text(
+                  isCorrectSide ? AppEmoji.thumbsUp : AppEmoji.thumbsDown,
+                  style: TextStyle(fontSize: size),
+                ),
+              ),
             ),
           ),
         ),

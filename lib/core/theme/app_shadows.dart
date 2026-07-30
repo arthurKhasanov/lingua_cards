@@ -12,7 +12,6 @@ final class AppShadows extends ThemeExtension<AppShadows> {
     required this.shadowChip,
     required this.shadowAlert,
     required this.shadowButton,
-    required this.clayHighlight,
   });
 
   static const AppShadows light = AppShadows(
@@ -34,7 +33,6 @@ final class AppShadows extends ThemeExtension<AppShadows> {
       // primary @ 24% — the only shadow tinted by a token, not black
       BoxShadow(color: Color(0x3DC2410C), offset: Offset(0, 4), blurRadius: 10),
     ],
-    clayHighlight: Color(0x99FFFFFF), // white @ 60%
   );
 
   static const AppShadows dark = AppShadows(
@@ -56,7 +54,6 @@ final class AppShadows extends ThemeExtension<AppShadows> {
       // black in the dark scheme: a tinted glow would wash out on a dark stop
       BoxShadow(color: Color(0x52000000), offset: Offset(0, 4), blurRadius: 10),
     ],
-    clayHighlight: Color(0x14FFFFFF), // white @ 8%
   );
 
   /// Card and result panel.
@@ -71,13 +68,14 @@ final class AppShadows extends ThemeExtension<AppShadows> {
   /// «Начать заново» and «Готово».
   final List<BoxShadow> shadowButton;
 
-  /// 1 pt inner border along the top edge of the card. Fakes an inflated
-  /// surface without a second shadow layer (§5, «Clay-подсветка карты»).
-  final Color clayHighlight;
-
-  /// Width of that inner border. Not a spacing token — it only exists as part
-  /// of the clay highlight.
-  static const double clayHighlightWidth = 1;
+  /// The thinnest line the design draws: card and chip edges, the divider on
+  /// the card.
+  ///
+  /// Was `clayHighlightWidth` until 2026-07-30, when the clay highlight itself
+  /// was dropped — every card edge is now the `border` token, face card included
+  /// (`screens.md` §1.2). The width outlived the effect it was named after, so it
+  /// got the name it actually has.
+  static const double hairline = 1;
 
   /// The only blur in the app: `surfaceGlass` on top of the gradient. Blur
   /// means "a layer above", never decoration.
@@ -89,14 +87,12 @@ final class AppShadows extends ThemeExtension<AppShadows> {
     List<BoxShadow>? shadowChip,
     List<BoxShadow>? shadowAlert,
     List<BoxShadow>? shadowButton,
-    Color? clayHighlight,
   }) {
     return AppShadows(
       shadowCard: shadowCard ?? this.shadowCard,
       shadowChip: shadowChip ?? this.shadowChip,
       shadowAlert: shadowAlert ?? this.shadowAlert,
       shadowButton: shadowButton ?? this.shadowButton,
-      clayHighlight: clayHighlight ?? this.clayHighlight,
     );
   }
 
@@ -110,7 +106,6 @@ final class AppShadows extends ThemeExtension<AppShadows> {
       shadowChip: BoxShadow.lerpList(shadowChip, other.shadowChip, t)!,
       shadowAlert: BoxShadow.lerpList(shadowAlert, other.shadowAlert, t)!,
       shadowButton: BoxShadow.lerpList(shadowButton, other.shadowButton, t)!,
-      clayHighlight: Color.lerp(clayHighlight, other.clayHighlight, t)!,
     );
   }
 }

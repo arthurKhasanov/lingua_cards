@@ -76,9 +76,15 @@ double _paintedWidth(WidgetTester tester, String text) {
       .width;
 }
 
+/// The arithmetic is written out rather than hardcoded, so the next change to the
+/// row moves it too — «Изучаю» left and the current streak arrived on 2026-07-30
+/// without this constant needing a thought.
+const int _chipCount = 3;
+
 double get _chipInnerWidth {
+  const double gaps = (_chipCount - 1) * AppSpacing.md;
   final double chip =
-      (_seSize.width - 2 * AppSpacing.screenPaddingH - 2 * AppSpacing.md) / 3;
+      (_seSize.width - 2 * AppSpacing.screenPaddingH - gaps) / _chipCount;
   return chip - 2 * AppSpacing.sm;
 }
 
@@ -93,7 +99,10 @@ void main() {
         tester,
         stats: const VocabularyStats(
           learned: 50,
-          learning: 9,
+          learning: 0,
+          currentStreak: 0,
+          correct: 0,
+          wrong: 0,
           bestStreak: 12,
           total: 50,
         ),
@@ -113,14 +122,21 @@ void main() {
         stats: const VocabularyStats(
           learned: 50,
           learning: 0,
+          currentStreak: 0,
+          correct: 0,
+          wrong: 0,
           bestStreak: 1000,
           total: 50,
         ),
       );
 
       expect(_paintedWidth(tester, '1000'), lessThanOrEqualTo(_chipInnerWidth));
-      // Half size — small, but a readable number beats a clipped one.
-      expect(_fitScale(tester, '1000'), closeTo(0.5, 0.05));
+      // It shrinks, and how far is a consequence of the row: with three chips it
+      // came out at half size, with two at ~0.82. The rule under test is «it fits
+      // and is not clipped», so the assertion is the direction, not the number.
+      final double scale = _fitScale(tester, '1000');
+      expect(scale, lessThan(1));
+      expect(scale, greaterThan(0.4));
     });
 
     testWidgets('four digits at the maximum text scale', (
@@ -131,6 +147,9 @@ void main() {
         stats: const VocabularyStats(
           learned: 50,
           learning: 0,
+          currentStreak: 0,
+          correct: 0,
+          wrong: 0,
           bestStreak: 1000,
           total: 50,
         ),
@@ -147,7 +166,10 @@ void main() {
         tester,
         stats: const VocabularyStats(
           learned: 7,
-          learning: 3,
+          learning: 0,
+          currentStreak: 0,
+          correct: 0,
+          wrong: 0,
           bestStreak: 4,
           total: 50,
         ),

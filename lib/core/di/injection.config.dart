@@ -23,6 +23,8 @@ import 'package:lingua_cards/features/home/presentation/controller/bloc/statisti
     as _i46;
 import 'package:lingua_cards/features/study/presentation/controller/bloc/study/study_bloc.dart'
     as _i469;
+import 'package:lingua_cards/features/vocabulary/application/repository/answer_tally_repository.dart'
+    as _i987;
 import 'package:lingua_cards/features/vocabulary/application/repository/streak_repository.dart'
     as _i1018;
 import 'package:lingua_cards/features/vocabulary/application/repository/word_pool_repository.dart'
@@ -41,6 +43,8 @@ import 'package:lingua_cards/features/vocabulary/application/use_case/watch_stat
     as _i893;
 import 'package:lingua_cards/features/vocabulary/infrastructure/repository/asset_word_source_repository.dart'
     as _i648;
+import 'package:lingua_cards/features/vocabulary/infrastructure/repository/hive_answer_tally_repository.dart'
+    as _i814;
 import 'package:lingua_cards/features/vocabulary/infrastructure/repository/hive_streak_repository.dart'
     as _i36;
 import 'package:lingua_cards/features/vocabulary/infrastructure/repository/hive_word_pool_repository.dart'
@@ -63,6 +67,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i407.Random>(() => randomModule.random);
     gh.lazySingleton<_i981.AppRouter>(() => _i981.AppRouter());
+    gh.lazySingleton<_i987.AnswerTallyRepository>(
+      () => _i814.HiveAnswerTallyRepository(gh<_i643.HiveBoxes>()),
+    );
     gh.lazySingleton<_i1018.StreakRepository>(
       () => _i36.HiveStreakRepository(gh<_i643.HiveBoxes>()),
     );
@@ -72,22 +79,24 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i774.WordPoolRepository>(
       () => _i216.HiveWordPoolRepository(gh<_i643.HiveBoxes>()),
     );
-    gh.factory<_i535.SubmitAnswer>(
-      () => _i535.SubmitAnswer(
-        pools: gh<_i774.WordPoolRepository>(),
-        streaks: gh<_i1018.StreakRepository>(),
-      ),
-    );
     gh.factory<_i154.SeedVocabulary>(
       () => _i154.SeedVocabulary(
         wordSource: gh<_i18.WordSourceRepository>(),
         pools: gh<_i774.WordPoolRepository>(),
       ),
     );
+    gh.factory<_i535.SubmitAnswer>(
+      () => _i535.SubmitAnswer(
+        pools: gh<_i774.WordPoolRepository>(),
+        streaks: gh<_i1018.StreakRepository>(),
+        tally: gh<_i987.AnswerTallyRepository>(),
+      ),
+    );
     gh.factory<_i893.WatchStats>(
       () => _i893.WatchStats(
         pools: gh<_i774.WordPoolRepository>(),
         streaks: gh<_i1018.StreakRepository>(),
+        tally: gh<_i987.AnswerTallyRepository>(),
         wordSource: gh<_i18.WordSourceRepository>(),
       ),
     );

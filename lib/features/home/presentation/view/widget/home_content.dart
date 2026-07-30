@@ -7,6 +7,7 @@ import 'package:lingua_cards/features/home/presentation/controller/bloc/statisti
 import 'package:lingua_cards/features/home/presentation/view/widget/deck/home_deck.dart';
 import 'package:lingua_cards/features/home/presentation/view/widget/states/home_all_learned_panel.dart';
 import 'package:lingua_cards/features/home/presentation/view/widget/states/home_first_run_hint.dart';
+import 'package:lingua_cards/features/home/presentation/view/widget/stats/home_accuracy_bar.dart';
 import 'package:lingua_cards/features/home/presentation/view/widget/stats/home_stats_row.dart';
 
 /// Composition only. No screen title: the captions explain themselves, and on an
@@ -24,6 +25,8 @@ class HomeContent extends StatelessWidget {
             children: <Widget>[
               SizedBox(height: AppSpacing.xxl),
               HomeStatsRow(),
+              SizedBox(height: AppSpacing.md),
+              HomeAccuracyBar(),
               HomeFirstRunHint(),
               // Expanded rather than two Spacers around a fixed card: the deck
               // keeps its 3:4 proportion but sizes itself to the height left over,

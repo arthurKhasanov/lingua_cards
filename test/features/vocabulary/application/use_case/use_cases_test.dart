@@ -12,6 +12,7 @@ import 'package:lingua_cards/features/vocabulary/domain/entity/study_card/study_
 import 'package:lingua_cards/features/vocabulary/domain/entity/word/word.dart';
 import 'package:lingua_cards/features/vocabulary/domain/error/vocabulary/vocabulary_failure.dart';
 import 'package:lingua_cards/features/vocabulary/domain/helpers/learning_rules.dart';
+import 'package:lingua_cards/features/vocabulary/domain/value_object/answer_tally/answer_tally.dart';
 import 'package:lingua_cards/features/vocabulary/domain/value_object/streak/streak.dart';
 import 'package:lingua_cards/features/vocabulary/domain/value_object/verdict/verdict.dart';
 import 'package:lingua_cards/features/vocabulary/domain/value_object/word_pool/word_pool.dart';
@@ -190,6 +191,7 @@ void main() {
         final SubmitAnswer submit = SubmitAnswer(
           pools: pools,
           streaks: streaks,
+          tally: FakeAnswerTallyRepository(),
         );
 
         final Result<Answer> result = await submit(
@@ -213,7 +215,7 @@ void main() {
         progress: <String, int>{'w-0': LearningRules.threshold - 1},
       );
       final FakeStreakRepository streaks = FakeStreakRepository();
-      final SubmitAnswer submit = SubmitAnswer(pools: pools, streaks: streaks);
+      final SubmitAnswer submit = SubmitAnswer(pools: pools, streaks: streaks, tally: FakeAnswerTallyRepository());
 
       final Result<Answer> result = await submit(
         card: _card(dictionary.first, isTranslationCorrect: true),
@@ -247,6 +249,7 @@ void main() {
         final SubmitAnswer submit = SubmitAnswer(
           pools: pools,
           streaks: streaks,
+          tally: FakeAnswerTallyRepository(),
         );
 
         await submit(
@@ -279,6 +282,7 @@ void main() {
         final SubmitAnswer submit = SubmitAnswer(
           pools: pools,
           streaks: streaks,
+          tally: FakeAnswerTallyRepository(),
         );
 
         final Result<Answer> result = await submit(
@@ -306,7 +310,7 @@ void main() {
         saveFailure: const VocabularyStorageFailure(),
       );
       final FakeStreakRepository streaks = FakeStreakRepository();
-      final SubmitAnswer submit = SubmitAnswer(pools: pools, streaks: streaks);
+      final SubmitAnswer submit = SubmitAnswer(pools: pools, streaks: streaks, tally: FakeAnswerTallyRepository());
 
       final Result<Answer> result = await submit(
         card: _card(dictionary.first, isTranslationCorrect: true),
@@ -330,6 +334,7 @@ void main() {
         final SubmitAnswer submit = SubmitAnswer(
           pools: pools,
           streaks: streaks,
+          tally: FakeAnswerTallyRepository(),
         );
 
         for (final bool isCorrect in <bool>[true, true, false, true]) {
@@ -348,6 +353,37 @@ void main() {
         streaks.dispose();
       },
     );
+    test('counts every answer in the tally, learned words included', () async {
+      final FakeWordPoolRepository pools = FakeWordPoolRepository();
+      final FakeStreakRepository streaks = FakeStreakRepository();
+      final FakeAnswerTallyRepository tally = FakeAnswerTallyRepository();
+      addTearDown(pools.dispose);
+      addTearDown(streaks.dispose);
+      addTearDown(tally.dispose);
+
+      final SubmitAnswer submit = SubmitAnswer(
+        pools: pools,
+        streaks: streaks,
+        tally: tally,
+      );
+
+      final List<Word> dictionary = _dictionary(2);
+      await submit(
+        card: _card(dictionary.first, isTranslationCorrect: true),
+        verdict: Verdict.translationCorrect,
+      );
+      await submit(
+        card: _card(dictionary.last, isTranslationCorrect: true),
+        verdict: Verdict.translationFalse,
+      );
+
+      // The accuracy on home is computed from this, so an answer that skipped the
+      // tally would make the percentage lie — including answers on words that are
+      // already learned and move nothing else (rule 8).
+      expect(tally.registered, <bool>[true, false]);
+      expect(tally.tally, const AnswerTally(correct: 1, wrong: 1));
+    });
+
   });
 
   group('RestartRound', () {

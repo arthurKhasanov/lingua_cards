@@ -7,8 +7,10 @@ import 'package:lingua_cards/core/storage/hive_boxes.dart';
 import 'package:lingua_cards/features/vocabulary/application/repository/word_pool_repository.dart';
 import 'package:lingua_cards/features/vocabulary/application/use_case/seed_vocabulary.dart';
 import 'package:lingua_cards/features/vocabulary/domain/entity/word/word.dart';
+import 'package:lingua_cards/features/vocabulary/domain/value_object/answer_tally/answer_tally.dart';
 import 'package:lingua_cards/features/vocabulary/domain/value_object/streak/streak.dart';
 import 'package:lingua_cards/features/vocabulary/domain/value_object/word_pool/word_pool.dart';
+import 'package:lingua_cards/features/vocabulary/infrastructure/repository/hive_answer_tally_repository.dart';
 import 'package:lingua_cards/features/vocabulary/infrastructure/repository/hive_streak_repository.dart';
 import 'package:lingua_cards/features/vocabulary/infrastructure/repository/hive_word_pool_repository.dart';
 
@@ -96,7 +98,7 @@ void main() {
     });
 
     test('an unavailable box degrades instead of throwing', () async {
-      const HiveBoxes broken = HiveBoxes(pools: null, streak: null);
+      const HiveBoxes broken = HiveBoxes(pools: null, streak: null, answers: null);
       final HiveWordPoolRepository repository = HiveWordPoolRepository(broken);
 
       final Result<PoolsSnapshot> read = await repository.read();
@@ -132,9 +134,52 @@ void main() {
     });
   });
 
+  group('HiveAnswerTallyRepository', () {
+    test('both counts survive a relaunch', () async {
+      final HiveAnswerTallyRepository repository = HiveAnswerTallyRepository(
+        await openBoxes(),
+      );
+      for (final bool isCorrect in <bool>[true, false, true, true]) {
+        await repository.registerAnswer(isCorrect: isCorrect);
+      }
+      await repository.dispose();
+
+      final HiveAnswerTallyRepository relaunched = HiveAnswerTallyRepository(
+        await openBoxes(),
+      );
+      final Result<AnswerTally> after = await relaunched.read();
+
+      // Accuracy on home is all-time, so a launch that forgot the counts would
+      // reset the percentage to the last session's — a number that means nothing.
+      expect((after as Ok<AnswerTally>).value, const AnswerTally(correct: 3, wrong: 1));
+      expect(after.value.accuracyPercent, 75);
+
+      await relaunched.dispose();
+    });
+
+    test('an unavailable box degrades to zeros instead of throwing', () async {
+      const HiveBoxes broken = HiveBoxes(pools: null, streak: null, answers: null);
+      final HiveAnswerTallyRepository repository = HiveAnswerTallyRepository(
+        broken,
+      );
+
+      final Result<AnswerTally> read = await repository.read();
+      expect((read as Ok<AnswerTally>).value, const AnswerTally.empty());
+
+      // The write fails, and that failure is returned rather than thrown: the
+      // round goes on, the number is simply not remembered.
+      final Result<AnswerTally> written = await repository.registerAnswer(
+        isCorrect: true,
+      );
+      expect(written, isA<Err<AnswerTally>>());
+
+      await repository.dispose();
+    });
+  });
+
   group('HiveStreakRepository', () {
     test(
-      'the record survives a relaunch, the current streak does not',
+      'both the record and the current streak survive a relaunch',
       () async {
         final HiveStreakRepository repository = HiveStreakRepository(
           await openBoxes(),
@@ -152,8 +197,10 @@ void main() {
         );
         final Result<Streak> after = await relaunched.read();
 
-        // Exactly the split the class exists for.
-        expect((after as Ok<Streak>).value, const Streak(current: 0, best: 2));
+        // Revision 2026-07-30: the current streak is persisted too. Killing the
+        // app used to drop a run of correct answers, and from the user's side that
+        // is indistinguishable from a wrong answer they never gave.
+        expect((after as Ok<Streak>).value, const Streak(current: 1, best: 2));
 
         await relaunched.dispose();
       },
@@ -171,6 +218,46 @@ void main() {
       final Result<Streak> result = await repository.read();
 
       expect((result as Ok<Streak>).value.current, 2);
+
+      await repository.dispose();
+    });
+
+    test('a reset survives a relaunch too', () async {
+      // The half that is easy to forget. Persisting only growth would resurrect a
+      // streak the user already broke — worse than losing it, because the number
+      // would then be a lie rather than a loss.
+      final HiveStreakRepository repository = HiveStreakRepository(
+        await openBoxes(),
+      );
+      for (int i = 0; i < 4; i++) {
+        await repository.registerAnswer(isCorrect: true);
+      }
+      await repository.registerAnswer(isCorrect: false);
+      await repository.dispose();
+
+      final HiveStreakRepository relaunched = HiveStreakRepository(
+        await openBoxes(),
+      );
+      final Result<Streak> after = await relaunched.read();
+
+      expect((after as Ok<Streak>).value, const Streak(current: 0, best: 4));
+
+      await relaunched.dispose();
+    });
+
+    test('a stored current above the record is repaired on read', () async {
+      // Only a corrupted box can produce this, and «the record is the maximum» is
+      // cheaper to restore here than to explain to the user.
+      final HiveBoxes boxes = await openBoxes();
+      await boxes.streak!.putAll(<String, int>{
+        HiveStreakRepository.currentKey: 7,
+        HiveStreakRepository.bestKey: 3,
+      });
+
+      final HiveStreakRepository repository = HiveStreakRepository(boxes);
+      final Result<Streak> read = await repository.read();
+
+      expect((read as Ok<Streak>).value, const Streak(current: 7, best: 7));
 
       await repository.dispose();
     });
@@ -193,7 +280,7 @@ void main() {
     });
 
     test('an unavailable box gives a zero record and keeps working', () async {
-      const HiveBoxes broken = HiveBoxes(pools: null, streak: null);
+      const HiveBoxes broken = HiveBoxes(pools: null, streak: null, answers: null);
       final HiveStreakRepository repository = HiveStreakRepository(broken);
 
       final Result<Streak> initial = await repository.read();

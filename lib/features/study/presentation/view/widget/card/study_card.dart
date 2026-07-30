@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:lingua_cards/core/extensions/build_context_x.dart';
-import 'package:lingua_cards/core/theme/app_radii.dart';
 import 'package:lingua_cards/core/theme/app_shadows.dart';
 import 'package:lingua_cards/core/theme/app_spacing.dart';
 import 'package:lingua_cards/core/theme/app_typography.dart';
 import 'package:lingua_cards/features/study/presentation/view/model/study_card_view_model.dart';
+import 'package:lingua_cards/features/study/presentation/view/widget/card/study_card_surface.dart';
 import 'package:lingua_cards/features/study/presentation/view/widget/card/word_progress_checks.dart';
 
 /// The card itself: word, divider, proposed translation, three ticks.
@@ -22,19 +22,7 @@ class StudyCardWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: context.colors.surface,
-        borderRadius: const BorderRadius.all(
-          Radius.circular(AppRadii.radiusCard),
-        ),
-        boxShadow: context.shadows.shadowCard,
-        border: Border.all(
-          color: context.shadows.clayHighlight,
-          // ignore: avoid_redundant_argument_values
-          width: AppShadows.clayHighlightWidth,
-        ),
-      ),
+    return StudyCardSurface(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.cardPadding),
         child: Column(
@@ -61,7 +49,7 @@ class StudyCardWidget extends StatelessWidget {
                     FractionallySizedBox(
                       widthFactor: 0.4,
                       child: Container(
-                        height: AppShadows.clayHighlightWidth,
+                        height: AppShadows.hairline,
                         color: context.colors.border,
                       ),
                     ),
