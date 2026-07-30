@@ -13,8 +13,9 @@ final class Streak extends Equatable {
 
   const Streak.initial() : current = 0, best = 0;
 
-  /// Consecutive correct answers right now. Not persisted: it lives in the
-  /// repository's memory and resets when the app is killed.
+  /// Consecutive correct answers right now. Persisted since 2026-07-30: a cold
+  /// start used to drop a run of correct answers with nothing to tell the user
+  /// why (`HiveStreakRepository`).
   final int current;
 
   /// All-time maximum. Persisted, monotonic.
