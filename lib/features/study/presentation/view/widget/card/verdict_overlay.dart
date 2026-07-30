@@ -49,9 +49,12 @@ class VerdictOverlay extends StatelessWidget {
         painter: _VerdictArcPainter(
           tension: tension.clamp(0.0, 1.0),
           fromRight: side == Verdict.translationCorrect,
+          // `overlayTrue`/`overlayFalse`, not the verdict pair: the wash is the
+          // same in both schemes, and it is the only place those brighter tones
+          // can live without failing contrast (`app_colors.dart`).
           color: side == Verdict.translationCorrect
-              ? context.colors.verdictTrue
-              : context.colors.verdictFalse,
+              ? context.colors.overlayTrue
+              : context.colors.overlayFalse,
         ),
       ),
     );

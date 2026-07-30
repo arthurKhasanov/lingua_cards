@@ -57,8 +57,14 @@ final class VocabularyStats extends Equatable {
     return (correct * 100 / answered).round();
   }
 
-  /// How far through the dictionary, 0..1. The progress bar draws this.
-  double get learnedFraction => total == 0 ? 0 : learned / total;
+  /// Share of answers that were correct, 0..1. Home's bar draws this.
+  ///
+  /// **Not `learned / total`**, which is what the bar used to draw: a word takes
+  /// three correct answers, so that version stayed flat at zero through two full
+  /// rounds of correct answering and read as broken. This one moves on the first
+  /// answer, and it is the same ratio as [accuracyPercent] — the bar and the
+  /// percent beside it cannot disagree.
+  double get accuracyFraction => answered == 0 ? 0 : correct / answered;
 
   /// Size of the dictionary.
   ///

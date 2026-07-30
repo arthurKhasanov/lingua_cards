@@ -25,6 +25,8 @@ final class AppColors extends ThemeExtension<AppColors> {
     required this.onPrimary,
     required this.verdictTrue,
     required this.verdictFalse,
+    required this.overlayTrue,
+    required this.overlayFalse,
     required this.streak,
     required this.confettiAccent,
   });
@@ -43,6 +45,9 @@ final class AppColors extends ThemeExtension<AppColors> {
     onPrimary: Color(0xFFFFFFFF),
     verdictTrue: Color(0xFF166534),
     verdictFalse: Color(0xFFBE123C),
+    // Same two in both schemes, on purpose — see the field doc.
+    overlayTrue: Color(0xFF4ADE80),
+    overlayFalse: Color(0xFFFB7185),
     streak: Color(0xFFC2410C),
     confettiAccent: Color(0xFFDB2777),
   );
@@ -62,6 +67,8 @@ final class AppColors extends ThemeExtension<AppColors> {
     onPrimary: Color(0xFF241812), // dark text on the button in the dark scheme
     verdictTrue: Color(0xFF4ADE80),
     verdictFalse: Color(0xFFFB7185),
+    overlayTrue: Color(0xFF4ADE80),
+    overlayFalse: Color(0xFFFB7185),
     streak: Color(0xFFFB923C),
     confettiAccent: Color(0xFFF472B6),
   );
@@ -91,7 +98,20 @@ final class AppColors extends ThemeExtension<AppColors> {
   final Color primary;
   final Color onPrimary;
 
-  /// Verdict colours: overlay, round pips, result ring. Never a word tick —
+  /// The verdict wash that answers the drag, **identical in both schemes**
+  /// *(added 2026-07-30, founder's call: the dark scheme's pair read better and
+  /// was taken for the light one too)*.
+  ///
+  /// Separate from [verdictTrue]/[verdictFalse] rather than replacing them. The
+  /// overlay is a translucent field with nothing drawn on it, so contrast rules do
+  /// not reach it; the same two colours on a pip, a tick or a count **are** text
+  /// and glyphs on `surface`, and `#4ADE80` on white is about 1.7:1 — nowhere near
+  /// AA (`design_tokens.md` §10). One pair could not be both.
+  final Color overlayTrue;
+  final Color overlayFalse;
+
+  /// Verdict colours: round pips, result ring, the counts on home. Never a word
+  /// tick —
   /// green there would read as "answer correct" (§8).
   final Color verdictTrue;
   final Color verdictFalse;
@@ -114,6 +134,8 @@ final class AppColors extends ThemeExtension<AppColors> {
     Color? onPrimary,
     Color? verdictTrue,
     Color? verdictFalse,
+    Color? overlayTrue,
+    Color? overlayFalse,
     Color? streak,
     Color? confettiAccent,
   }) {
@@ -131,6 +153,8 @@ final class AppColors extends ThemeExtension<AppColors> {
       onPrimary: onPrimary ?? this.onPrimary,
       verdictTrue: verdictTrue ?? this.verdictTrue,
       verdictFalse: verdictFalse ?? this.verdictFalse,
+      overlayTrue: overlayTrue ?? this.overlayTrue,
+      overlayFalse: overlayFalse ?? this.overlayFalse,
       streak: streak ?? this.streak,
       confettiAccent: confettiAccent ?? this.confettiAccent,
     );
@@ -155,6 +179,8 @@ final class AppColors extends ThemeExtension<AppColors> {
       onPrimary: Color.lerp(onPrimary, other.onPrimary, t)!,
       verdictTrue: Color.lerp(verdictTrue, other.verdictTrue, t)!,
       verdictFalse: Color.lerp(verdictFalse, other.verdictFalse, t)!,
+      overlayTrue: Color.lerp(overlayTrue, other.overlayTrue, t)!,
+      overlayFalse: Color.lerp(overlayFalse, other.overlayFalse, t)!,
       streak: Color.lerp(streak, other.streak, t)!,
       confettiAccent: Color.lerp(confettiAccent, other.confettiAccent, t)!,
     );

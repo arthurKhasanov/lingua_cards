@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lingua_cards/core/l10n/generated/app_localizations.dart';
+import 'package:lingua_cards/core/theme/app_colors.dart';
 import 'package:lingua_cards/core/theme/app_durations.dart';
 import 'package:lingua_cards/core/theme/app_spacing.dart';
 import 'package:lingua_cards/core/theme/app_theme.dart';
@@ -10,6 +11,7 @@ import 'package:lingua_cards/features/home/presentation/view/model/home_stats_vi
 import 'package:lingua_cards/features/home/presentation/view/widget/deck/deck_card_layer.dart';
 import 'package:lingua_cards/features/home/presentation/view/widget/deck/home_deck.dart';
 import 'package:lingua_cards/features/home/presentation/view/widget/states/home_all_learned_panel.dart';
+import 'package:lingua_cards/features/home/presentation/view/widget/stats/home_accuracy_bar.dart';
 import 'package:lingua_cards/features/home/presentation/view/widget/stats/home_stat_chip.dart';
 import 'package:lingua_cards/features/home/presentation/view/widget/stats/rolling_number.dart';
 import 'package:lingua_cards/features/vocabulary/domain/entity/vocabulary_stats/vocabulary_stats.dart';
@@ -168,10 +170,7 @@ void main() {
 
       // Negative means up. The top card stays at zero.
       expect(behind, hasLength(2));
-      expect(
-        behind.every((DeckCardLayer layer) => layer.offsetY < 0),
-        isTrue,
-      );
+      expect(behind.every((DeckCardLayer layer) => layer.offsetY < 0), isTrue);
       expect(
         layers.singleWhere((DeckCardLayer layer) => layer.isTop).offsetY,
         0,
@@ -273,6 +272,72 @@ void main() {
       // pump, not pumpAndSettle: the deck nudges forever by design, so there is
       // no settled state to wait for.
       await tester.pump(const Duration(milliseconds: 400));
+    });
+  });
+
+  group('HomeAccuracyBar', () {
+    /// The green run of the bar, as a share of its width.
+    double correctShare(WidgetTester tester) {
+      final FractionallySizedBox fill = tester.widget<FractionallySizedBox>(
+        find.descendant(
+          of: find.byType(HomeAccuracyBar),
+          matching: find.byType(FractionallySizedBox),
+        ),
+      );
+      return fill.widthFactor!;
+    }
+
+    testWidgets('splits into right against wrong, not learned words', (
+      WidgetTester tester,
+    ) async {
+      // Nothing is learned yet — a word takes three correct answers — and the
+      // bar has to move anyway. This is the regression it was rewritten for.
+      await tester.pumpWidget(
+        _wrap(
+          const HomeAccuracyBar(),
+          state: const StatisticsLoaded(
+            stats: VocabularyStats(
+              learned: 0,
+              learning: 4,
+              currentStreak: 2,
+              bestStreak: 2,
+              correct: 30,
+              wrong: 10,
+              total: 50,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(correctShare(tester), closeTo(0.75, 0.001));
+      // The same ratio the number beside it prints.
+      expect(find.text('75% точность'), findsOneWidget);
+    });
+
+    testWidgets('before the first answer shows no verdict at all', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrap(
+          const HomeAccuracyBar(),
+          state: const StatisticsLoaded(stats: VocabularyStats.empty()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(correctShare(tester), 0);
+      // Painting the track red would report a hundred percent of mistakes to
+      // someone who has not answered.
+      final ColoredBox track = tester.widget<ColoredBox>(
+        find
+            .descendant(
+              of: find.byType(HomeAccuracyBar),
+              matching: find.byType(ColoredBox),
+            )
+            .first,
+      );
+      expect(track.color, AppTheme.light.extension<AppColors>()!.border);
     });
   });
 

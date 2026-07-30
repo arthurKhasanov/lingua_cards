@@ -130,23 +130,11 @@ abstract class AppLocalizations {
   /// **'{percent}% точность'**
   String homeAccuracy(int percent);
 
-  /// Home: caption over the progress bar — words learned out of the dictionary
-  ///
-  /// In ru, this message translates to:
-  /// **'{learned} из {total}'**
-  String homeProgress(int learned, int total);
-
   /// Home: caption on the deck that opens the study screen
   ///
   /// In ru, this message translates to:
   /// **'Начать изучение'**
   String get homeStartButton;
-
-  /// Home: hint shown while all three numbers are zero
-  ///
-  /// In ru, this message translates to:
-  /// **'50 слов ждут. Свайп решает всё'**
-  String get homeFirstRunHint;
 
   /// Home: title of the all-learned state
   ///
@@ -159,6 +147,36 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Больше учить нечего — и это хороший результат'**
   String get homeAllLearnedBody;
+
+  /// Home: accessibility label of the gear button; the button itself is a glyph
+  ///
+  /// In ru, this message translates to:
+  /// **'Настройки'**
+  String get settingsTitle;
+
+  /// Settings sheet: heading over the three theme choices
+  ///
+  /// In ru, this message translates to:
+  /// **'Тема'**
+  String get settingsThemeTitle;
+
+  /// Settings sheet: follow the iOS appearance — the default
+  ///
+  /// In ru, this message translates to:
+  /// **'Как в системе'**
+  String get settingsThemeSystem;
+
+  /// Settings sheet: always the light scheme
+  ///
+  /// In ru, this message translates to:
+  /// **'Светлая'**
+  String get settingsThemeLight;
+
+  /// Settings sheet: always the dark scheme
+  ///
+  /// In ru, this message translates to:
+  /// **'Тёмная'**
+  String get settingsThemeDark;
 
   /// Study: label next to the current streak value
   ///

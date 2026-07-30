@@ -98,7 +98,7 @@ void main() {
     });
 
     test('an unavailable box degrades instead of throwing', () async {
-      const HiveBoxes broken = HiveBoxes(pools: null, streak: null, answers: null);
+      const HiveBoxes broken = HiveBoxes(pools: null, streak: null, answers: null, settings: null);
       final HiveWordPoolRepository repository = HiveWordPoolRepository(broken);
 
       final Result<PoolsSnapshot> read = await repository.read();
@@ -158,7 +158,7 @@ void main() {
     });
 
     test('an unavailable box degrades to zeros instead of throwing', () async {
-      const HiveBoxes broken = HiveBoxes(pools: null, streak: null, answers: null);
+      const HiveBoxes broken = HiveBoxes(pools: null, streak: null, answers: null, settings: null);
       final HiveAnswerTallyRepository repository = HiveAnswerTallyRepository(
         broken,
       );
@@ -280,7 +280,7 @@ void main() {
     });
 
     test('an unavailable box gives a zero record and keeps working', () async {
-      const HiveBoxes broken = HiveBoxes(pools: null, streak: null, answers: null);
+      const HiveBoxes broken = HiveBoxes(pools: null, streak: null, answers: null, settings: null);
       final HiveStreakRepository repository = HiveStreakRepository(broken);
 
       final Result<Streak> initial = await repository.read();

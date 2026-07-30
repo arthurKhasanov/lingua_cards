@@ -23,11 +23,13 @@ class HiveBoxes {
     required this.pools,
     required this.streak,
     required this.answers,
+    required this.settings,
   });
 
   static const String poolsBoxName = 'pools';
   static const String streakBoxName = 'streak';
   static const String answersBoxName = 'answers';
+  static const String settingsBoxName = 'settings';
 
   /// Opens each on its own: a partial failure costs one box, not all of them.
   static Future<HiveBoxes> open() async {
@@ -35,6 +37,7 @@ class HiveBoxes {
       pools: await _open(poolsBoxName),
       streak: await _open(streakBoxName),
       answers: await _open(answersBoxName),
+      settings: await _open(settingsBoxName),
     );
   }
 
@@ -63,4 +66,8 @@ class HiveBoxes {
   /// `streak`: the box name is documentation, and «streak» holding a tally would
   /// be the kind of small lie that costs an hour a year from now.
   final Box<dynamic>? answers;
+
+  /// The chosen theme mode. Preferences, not progress — a separate box so that
+  /// clearing progress one day cannot take the user's theme with it.
+  final Box<dynamic>? settings;
 }

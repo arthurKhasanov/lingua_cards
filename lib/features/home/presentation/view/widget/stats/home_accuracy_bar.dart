@@ -19,9 +19,13 @@ import 'package:lingua_cards/features/home/presentation/view/model/home_stats_vi
 /// chips above are single numbers, and these belong together as one sentence about
 /// how the answering is going.
 ///
-/// The bar shows **learned words**, not accuracy. Accuracy is a ratio and already
-/// has a number; progress through the fifty is the thing a bar is good at, because
-/// it has an end.
+/// The bar shows **the ratio of right to wrong**, one green run against one red
+/// one *(revision 2026-07-30, evening — replaces «learned out of fifty»)*. The
+/// previous version could not move until some word collected its third correct
+/// answer, so two whole rounds of correct answering left it flat at zero: a bar
+/// that stands still while the user does everything right reads as broken. The
+/// ratio moves on the first answer and is the same number as the percent printed
+/// above it.
 class HomeAccuracyBar extends StatelessWidget {
   const HomeAccuracyBar({super.key});
 
@@ -55,17 +59,11 @@ class HomeAccuracyBar extends StatelessWidget {
                   children: <Widget>[
                     _AnswerCounts(model: model),
                     const SizedBox(height: AppSpacing.sm),
-                    _ProgressBar(fraction: model.learnedFraction),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      context.l10n.homeProgress(
-                        model.learned,
-                        model.learnedOfTotal,
-                      ),
-                      textAlign: TextAlign.center,
-                      style: AppTypography.tabular(
-                        AppTypography.footnote,
-                      ).copyWith(color: context.colors.textSecondary),
+                    // No caption under the bar (removed 2026-07-30): the two
+                    // counts and the percent above already name what it draws.
+                    _VerdictRatioBar(
+                      fraction: model.accuracyFraction,
+                      hasAnswers: model.hasAnswers,
                     ),
                   ],
                 ),
@@ -147,14 +145,24 @@ class _Count extends StatelessWidget {
   }
 }
 
-/// Learned words out of the dictionary, as a bar.
+/// Right against wrong, as one bar: the green run is the correct share, the red
+/// remainder is the wrong one.
+///
+/// Two runs rather than a fill over a neutral track, because the statement is a
+/// comparison of two quantities, not progress towards an end. The colours are the
+/// verdict pair the counts above already use, so the bar needs no legend.
 ///
 /// Fills over `ringFill` — the same motion the round result's ring uses, because
 /// it is the same statement: a share of a whole, arriving rather than being there.
-class _ProgressBar extends StatelessWidget {
-  const _ProgressBar({required this.fraction});
+class _VerdictRatioBar extends StatelessWidget {
+  const _VerdictRatioBar({required this.fraction, required this.hasAnswers});
 
   final double fraction;
+
+  /// Before the first answer there is no ratio. The bar stays on the neutral
+  /// track: painting it fully red would report a hundred percent of mistakes to
+  /// someone who has not answered at all.
+  final bool hasAnswers;
 
   @override
   Widget build(BuildContext context) {
@@ -164,8 +172,13 @@ class _ProgressBar extends StatelessWidget {
         height: AppSpacing.sm,
         child: Stack(
           children: <Widget>[
-            // The track is the empty part, and it needs a visible edge on glass.
-            Positioned.fill(child: ColoredBox(color: context.colors.border)),
+            Positioned.fill(
+              child: ColoredBox(
+                color: hasAnswers
+                    ? context.colors.verdictFalse
+                    : context.colors.border,
+              ),
+            ),
             Positioned.fill(
               child: TweenAnimationBuilder<double>(
                 tween: Tween<double>(begin: 0, end: fraction.clamp(0.0, 1.0)),
@@ -176,8 +189,13 @@ class _ProgressBar extends StatelessWidget {
                 builder: (BuildContext context, double value, Widget? _) {
                   return Align(
                     alignment: Alignment.centerLeft,
+                    // `heightFactor: 1` is load-bearing. `Align` hands down loose
+                    // constraints, and a `ColoredBox` with no child collapses to
+                    // zero height under them — the fill was being painted, one
+                    // pixel tall, which is why the bar looked stuck at empty.
                     child: FractionallySizedBox(
                       widthFactor: value,
+                      heightFactor: 1,
                       child: ColoredBox(color: context.colors.verdictTrue),
                     ),
                   );

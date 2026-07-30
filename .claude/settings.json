@@ -109,7 +109,13 @@
       "Bash(chmod +x tool/patch_launch_storyboard.py)",
       "Bash(python3 tool/patch_launch_storyboard.py)",
       "Bash(cp lib/core/router/hero_flight.dart /tmp/hf2.bak)",
-      "Bash(git status *)"
+      "Bash(git status *)",
+      "Bash(grep -v \"^$\")",
+      "Bash(xcrun devicectl *)",
+      "Bash(tee /private/tmp/claude-501/-Users-arturkhasanov-Documents-Development-pets-lingua-cards/fc03bc5b-e8da-47d6-a16d-b4fcc4b2910c/scratchpad/run_profile.log)",
+      "Bash(bash ~/.claude/skills/feature-structure-clean-code-builder/scripts/scaffold_feature.sh lib/features settings)",
+      "Bash(python3 \"/private/tmp/claude-501/-Users-arturkhasanov-Documents-Development-pets-lingua-cards/fc03bc5b-e8da-47d6-a16d-b4fcc4b2910c/scratchpad/fix_boxes.py\")",
+      "Bash(python3 '/private/tmp/claude-501/-Users-arturkhasanov-Documents-Development-pets-lingua-cards/ded9158d-9d32-494e-a8a8-c30a91f80be7/scratchpad/reshape_words.py')"
     ],
     "deny": [
       "Read(./pubspec.lock)",

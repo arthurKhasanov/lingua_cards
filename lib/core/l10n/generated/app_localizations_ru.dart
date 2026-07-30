@@ -29,15 +29,7 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String homeProgress(int learned, int total) {
-    return '$learned из $total';
-  }
-
-  @override
   String get homeStartButton => 'Начать изучение';
-
-  @override
-  String get homeFirstRunHint => '50 слов ждут. Свайп решает всё';
 
   @override
   String get homeAllLearnedTitle => 'Все 50 слов выучены';
@@ -45,6 +37,21 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get homeAllLearnedBody =>
       'Больше учить нечего — и это хороший результат';
+
+  @override
+  String get settingsTitle => 'Настройки';
+
+  @override
+  String get settingsThemeTitle => 'Тема';
+
+  @override
+  String get settingsThemeSystem => 'Как в системе';
+
+  @override
+  String get settingsThemeLight => 'Светлая';
+
+  @override
+  String get settingsThemeDark => 'Тёмная';
 
   @override
   String get studyStreakLabel => 'Стрик';

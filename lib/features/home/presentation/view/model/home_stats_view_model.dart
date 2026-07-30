@@ -18,7 +18,8 @@ final class HomeStatsViewModel extends Equatable {
     required this.wrong,
     required this.accuracyPercent,
     required this.learnedOfTotal,
-    required this.learnedFraction,
+    required this.accuracyFraction,
+    required this.hasAnswers,
     required this.isFirstRun,
   });
 
@@ -31,7 +32,8 @@ final class HomeStatsViewModel extends Equatable {
       wrong: stats.wrong,
       accuracyPercent: stats.accuracyPercent,
       learnedOfTotal: stats.total,
-      learnedFraction: stats.learnedFraction,
+      accuracyFraction: stats.accuracyFraction,
+      hasAnswers: stats.answered > 0,
       isFirstRun: stats.isEmpty,
     );
   }
@@ -48,11 +50,15 @@ final class HomeStatsViewModel extends Equatable {
   /// disagree with the two counts printed beside it.
   final int accuracyPercent;
 
-  /// Size of the dictionary, for «N из 50» over the bar.
+  /// Size of the dictionary.
   final int learnedOfTotal;
 
-  /// 0..1, what the progress bar fills to.
-  final double learnedFraction;
+  /// 0..1, the share of the bar the correct answers take.
+  final double accuracyFraction;
+
+  /// Whether a single answer has been given. Without one the bar has no ratio to
+  /// show, and painting it all-wrong would accuse the user of nothing.
+  final bool hasAnswers;
 
   /// Nothing has happened yet.
   ///

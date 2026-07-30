@@ -30,25 +30,9 @@
       }
     }
   },
-  "homeProgress": "{learned} из {total}",
-  "@homeProgress": {
-    "description": "Home: caption over the progress bar — words learned out of the dictionary",
-    "placeholders": {
-      "learned": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
   "homeStartButton": "Начать изучение",
   "@homeStartButton": {
     "description": "Home: caption on the deck that opens the study screen"
-  },
-  "homeFirstRunHint": "50 слов ждут. Свайп решает всё",
-  "@homeFirstRunHint": {
-    "description": "Home: hint shown while all three numbers are zero"
   },
   "homeAllLearnedTitle": "Все 50 слов выучены",
   "@homeAllLearnedTitle": {
@@ -57,6 +41,27 @@
   "homeAllLearnedBody": "Больше учить нечего — и это хороший результат",
   "@homeAllLearnedBody": {
     "description": "Home: body of the all-learned state, start button disabled"
+  },
+
+  "settingsTitle": "Настройки",
+  "@settingsTitle": {
+    "description": "Home: accessibility label of the gear button; the button itself is a glyph"
+  },
+  "settingsThemeTitle": "Тема",
+  "@settingsThemeTitle": {
+    "description": "Settings sheet: heading over the three theme choices"
+  },
+  "settingsThemeSystem": "Как в системе",
+  "@settingsThemeSystem": {
+    "description": "Settings sheet: follow the iOS appearance — the default"
+  },
+  "settingsThemeLight": "Светлая",
+  "@settingsThemeLight": {
+    "description": "Settings sheet: always the light scheme"
+  },
+  "settingsThemeDark": "Тёмная",
+  "@settingsThemeDark": {
+    "description": "Settings sheet: always the dark scheme"
   },
 
   "studyStreakLabel": "Стрик",
