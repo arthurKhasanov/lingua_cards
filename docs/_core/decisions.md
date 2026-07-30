@@ -648,3 +648,15 @@
 **Причина:** `sealed` запрещает наследование вне библиотеки, то есть либо все ошибки приложения перечисляются в `core` (и `core` начинает знать про фичи, что запрещено §2 архитектуры), либо фича не может иметь своих ошибок вовсе. Исчерпывающий `switch` по *всем* отказам приложения никому не нужен: обработка ошибки всегда локальна — экран различает «учить нечего» и «сломалось». `base` при этом сохраняет главное: `implements` запрещён, поэтому любая ошибка гарантированно несёт `cause` и равенство от `Equatable`.
 
 **Affects:** `lib/core/error/failure.dart`, `lib/features/vocabulary/domain/error/`, `outputs/architecture.md` §7
+
+---
+
+## [2026-07-30] [engineering] Три числа хоума считает домен, не экран
+
+**Решение:** `WatchStats` — use-case в `vocabulary`, отдающий `Stream<VocabularyStats>`; `VocabularyStats` носит поле `total` (размер словаря) и геттер `isEverythingLearned`. Контракт `home` обещал `WordPoolRepository.watchStats()` и `StreakRepository.watchBest()` — таких методов не будет.
+
+**Причина:** превратить пулы и прогресс в три числа — это `learned.length`, `countInProgress(progress)` и `best`. Суммы маленькие, но они над доменными данными, и одна из них — правило: «Изучаю» считает слова с прогрессом 1..2, а **не** размер пула `learning`. В блоке экрана это правило переписали бы неверно при первой же правке виджета. Держать производную величину в интерфейсе репозитория тоже нельзя: хранилище начало бы считать.
+
+**Побочное решение:** `total` внутри статистики вместо константы 50 в presentation. Сравнение `learned >= 50` в блоке сломалось бы молча на пятьдесят первом слове — и сломалось бы в сторону «поздравить раньше времени».
+
+**Affects:** `lib/features/vocabulary/application/use_case/watch_stats.dart`, `lib/features/vocabulary/domain/entity/vocabulary_stats/`, `lib/features/home/FEATURE.md`, `lib/features/home/TASKS.md`

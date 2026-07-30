@@ -6,7 +6,7 @@
 
 ## Current phase
 
-**2026-07-30.** Слайс 01 Foundation и фича `vocabulary` собраны. `flutter analyze` чистый, **74 теста зелёные**, приложение стартует на симуляторе, сидирование доезжает до Hive (проверено чтением бокса: 50 UUID в `unseen`). Дальше — UI: `home`, затем `study`.
+**2026-07-30.** Слайс 01 Foundation, фича `vocabulary` и экран `home` собраны. `flutter analyze` чистый, **92 теста зелёные**, хоум работает на симуляторе: три чипа, подсказка первого запуска, стопка из трёх карт. Осталось `study` — там жесты, шарики, итог раунда — и delivery.
 
 Готово: git (бейзлайн `bf6a9c8`, ветка `feature/mvp`), строгие линты, автоформат хуком, стек утверждён и версии зафиксированы (плюс четвёртый конфликт — `path_provider_foundation`, см. `tech_stack.md`), `architecture.md` под модель пулов, три контракта фич, `lib/core/` целиком, кодогенерация работает. Flutter 3.38.5 / Dart 3.10.4, физический iPhone (iOS 26.5.2) виден в `flutter devices`.
 
@@ -27,13 +27,14 @@
 - [x] `assets/data/words.json` — 50 слов, сделано продуктом
 - [x] `outputs/done_log.md` — заведён, первая запись по слайсу 01
 - [x] `lib/features/vocabulary/TASKS.md` — **все 14 задач закрыты 2026-07-30**, фича `shipped`: домен, 3 интерфейса, 4 use-case'а, Hive-реализации, 74 теста
-- [ ] `lib/features/home/TASKS.md` → **следующее по очереди**, данные для него уже есть
-- [ ] `lib/features/study/TASKS.md` → после `home`
-- [ ] Заменить роут-точки-заглушки `home_page.dart` / `study_page.dart` реальными экранами — грепается по `TODO(feature`
+- [x] `lib/features/home/TASKS.md` — **8 задач закрыты 2026-07-30**, фича `shipped`; `Hero`-пара и визуальная проверка перехода ждут `study`
+- [ ] `lib/features/study/TASKS.md` → **следующее по очереди**
+- [ ] Заменить роут-точку-заглушку `study_page.dart` реальным экраном — грепается по `TODO(feature`
 - [ ] `outputs/delivery.md` — README, инструкция сборки, чек-лист сдачи
 
 ## Key decisions made here
 
+- [2026-07-30] Три числа хоума считает use-case `WatchStats` в `vocabulary`, а не блок экрана; `VocabularyStats` носит `total`, поэтому «всё изучено» не сравнивается с литералом 50
 - [2026-07-30] Словарь не копируется в Hive и `seed_version` отменён — сидирование идемпотентно по составу идентификаторов (`docs/_core/decisions.md`)
 - [2026-07-30] `core/error/Failure` — `abstract base`, чтобы фича могла завести свою ошибку, не заводя знание о фичах в `core`
 - [2026-07-28] Git заведён до кода — история коммитов входит в сдаваемый артефакт (`docs/_core/decisions.md`)

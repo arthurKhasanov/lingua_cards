@@ -1,20 +1,58 @@
 import 'package:auto_route/auto_route.dart';
+import 'package:flutter/material.dart';
 import 'package:injectable/injectable.dart';
 import 'package:lingua_cards/core/router/app_router.gr.dart';
+import 'package:lingua_cards/core/theme/app_durations.dart';
 
 /// Two routes, no tabs: home and study (`architecture.md` §9).
-///
-/// The custom deck transition — the stack lifting and continuing into the round
-/// card through a `Hero` — is not declared here. It belongs to the task that
-/// builds the deck, because it needs the widget it grows out of. Until then the
-/// default transition applies, which is also the documented degradation if the
-/// animation turns out to cost more than the time left.
 @AutoRouterConfig()
 @lazySingleton
 class AppRouter extends RootStackRouter {
   @override
   List<AutoRoute> get routes => <AutoRoute>[
     AutoRoute(page: HomeRoute.page, initial: true),
-    AutoRoute(page: StudyRoute.page),
+    CustomRoute<void>(
+      page: StudyRoute.page,
+      // Tap = lift = transition, one movement instead of "animate, then
+      // navigate". The study screen slides up from below while the deck's Hero
+      // continues into the round card; the gradient does not move at all,
+      // because it lives in AppShell above the router — which is what makes the
+      // two screens read as one surface (`screens.md` §1.2).
+      transitionsBuilder: _liftTransition,
+      duration: AppDurations.deckLift.duration,
+      reverseDuration: AppDurations.deckLift.duration,
+      opaque: false,
+    ),
   ];
+
+  static Widget _liftTransition(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    // Reduced motion: a crossfade instead of the lift (`design_tokens.md` §6).
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return FadeTransition(
+        opacity: CurvedAnimation(
+          parent: animation,
+          curve: AppDurations.deckLiftReduced.curve,
+        ),
+        child: child,
+      );
+    }
+
+    final Animation<double> curved = CurvedAnimation(
+      parent: animation,
+      curve: AppDurations.deckLift.curve,
+    );
+
+    return SlideTransition(
+      position: Tween<Offset>(
+        begin: const Offset(0, 1),
+        end: Offset.zero,
+      ).animate(curved),
+      child: child,
+    );
+  }
 }

@@ -19,6 +19,8 @@ import 'package:lingua_cards/core/di/hive_module.dart' as _i435;
 import 'package:lingua_cards/core/di/random_module.dart' as _i1007;
 import 'package:lingua_cards/core/router/app_router.dart' as _i981;
 import 'package:lingua_cards/core/storage/hive_boxes.dart' as _i643;
+import 'package:lingua_cards/features/home/presentation/controller/bloc/statistics/statistics_bloc.dart'
+    as _i46;
 import 'package:lingua_cards/features/vocabulary/application/repository/streak_repository.dart'
     as _i1018;
 import 'package:lingua_cards/features/vocabulary/application/repository/word_pool_repository.dart'
@@ -33,6 +35,8 @@ import 'package:lingua_cards/features/vocabulary/application/use_case/start_roun
     as _i353;
 import 'package:lingua_cards/features/vocabulary/application/use_case/submit_answer.dart'
     as _i535;
+import 'package:lingua_cards/features/vocabulary/application/use_case/watch_stats.dart'
+    as _i893;
 import 'package:lingua_cards/features/vocabulary/infrastructure/repository/asset_word_source_repository.dart'
     as _i648;
 import 'package:lingua_cards/features/vocabulary/infrastructure/repository/hive_streak_repository.dart'
@@ -78,6 +82,13 @@ extension GetItInjectableX on _i174.GetIt {
         pools: gh<_i774.WordPoolRepository>(),
       ),
     );
+    gh.factory<_i893.WatchStats>(
+      () => _i893.WatchStats(
+        pools: gh<_i774.WordPoolRepository>(),
+        streaks: gh<_i1018.StreakRepository>(),
+        wordSource: gh<_i18.WordSourceRepository>(),
+      ),
+    );
     gh.factory<_i75.RestartRound>(
       () => _i75.RestartRound(
         wordSource: gh<_i18.WordSourceRepository>(),
@@ -90,6 +101,9 @@ extension GetItInjectableX on _i174.GetIt {
         pools: gh<_i774.WordPoolRepository>(),
         random: gh<_i407.Random>(),
       ),
+    );
+    gh.factory<_i46.StatisticsBloc>(
+      () => _i46.StatisticsBloc(watchStats: gh<_i893.WatchStats>()),
     );
     return this;
   }

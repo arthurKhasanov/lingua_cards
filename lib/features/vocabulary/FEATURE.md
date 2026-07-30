@@ -45,6 +45,7 @@
 | `application/use_case/start_round.dart` | Добор пула → сборка раунда |
 | `application/use_case/restart_round.dart` | Пересборка того же состава, без добора |
 | `application/use_case/submit_answer.dart` | Сверка → прогресс → пулы → стрик → запись |
+| `application/use_case/watch_stats.dart` | Три числа хоума потоком: комбинирует пулы и стрик, `learning` считает по прогрессу 1..2 |
 | `infrastructure/dto/json/word/` | `WordJsonDto`: единственное место, знающее форму JSON |
 | `infrastructure/repository/asset_word_source_repository.dart` | Чтение словаря из ассета, кэш в памяти |
 | `infrastructure/repository/hive_word_pool_repository.dart` | Пулы и прогресс в Hive |
@@ -54,7 +55,7 @@
 
 ## Публичная поверхность
 
-**Можно использовать снаружи:** интерфейсы репозиториев и четыре use-case'а из `application/_barrel.dart`, сущности и value object'ы из `domain/_barrel.dart`.
+**Можно использовать снаружи:** интерфейсы репозиториев и пять use-case'ов из `application/_barrel.dart`, сущности и value object'ы из `domain/_barrel.dart`.
 
 **Нельзя трогать снаружи:** всё в `infrastructure`. Ни `home`, ни `study` не имеют права импортировать реализации репозиториев, DTO или ключи Hive. Нарушение этого правила ломает возможность подменить хранилище одной регистрацией в DI.
 
@@ -116,5 +117,6 @@
 
 ## Changelog
 
+- 2026-07-30 — добавлен `WatchStats`: контракт `home` ожидал `watchStats()`/`watchBest()` на репозиториях, но производная величина в интерфейсе хранилища смешала бы счёт с чтением, а счёт в блоке хоума запрещён правилом 7 его контракта.
 - 2026-07-30 — модуль собран, статус `shipped`. По факту реализации: добавлен `SeedVocabulary`; отменены бокс `words` и `seed_version`; `PoolsSnapshot` пишет пулы и прогресс одной операцией; `core/error/Failure` стал `abstract base`, чтобы фича могла завести свою ошибку; порог 3 живёт в `WordProgress.threshold`, размер раунда — в `Round.size`. Обоснования — `./TASKS.md` §«Deviations worth remembering».
 - 2026-07-29 — документ заведён до реализации, статус `planned`. Опечатка «прогресс 5» в таблице хранилища исправлена на 3 (2026-07-30).
