@@ -12,7 +12,8 @@ import 'package:lingua_cards/features/home/presentation/view/widget/deck/deck_ca
 /// `AppRouter`; this widget only starts it.
 ///
 /// Three layers exactly: fewer does not read as a stack, more eats vertical space
-/// on an SE for nothing (`screens.md` §1.2).
+/// on an SE for nothing (`screens.md` §1.2). The two behind the top card peek out
+/// **above** it and nudge upwards on a long cycle — an invitation to tap.
 ///
 /// [onOpen] rather than pushing a route from here: navigation belongs to the
 /// composition, and a callback is what makes "a second tap does nothing" testable
@@ -30,9 +31,71 @@ class HomeDeck extends StatefulWidget {
   State<HomeDeck> createState() => _HomeDeckState();
 }
 
-class _HomeDeckState extends State<HomeDeck> {
+class _HomeDeckState extends State<HomeDeck>
+    with SingleTickerProviderStateMixin {
+  /// Resting offsets: negative, because the stack peeks out above the top card.
+  static const double _secondLayerOffset = -AppSpacing.sm;
+  static const double _thirdLayerOffset = -(AppSpacing.md + AppSpacing.xs);
+
+  late final AnimationController _nudge = AnimationController(
+    vsync: this,
+    duration: AppDurations.deckNudgeCycle,
+  );
+
+  /// One rise-and-fall inside the cycle, then stillness until it repeats.
+  ///
+  /// The third card leads and the second follows: a phase shift is what makes two
+  /// cards read as a stack shuffling rather than one block twitching.
+  late final Animation<double> _secondRise = _riseAnimation(begin: 0.06);
+  late final Animation<double> _thirdRise = _riseAnimation(begin: 0.0);
+
   bool _isPressed = false;
   bool _isOpening = false;
+
+  Animation<double> _riseAnimation({required double begin}) {
+    final double nudgeFraction =
+        AppDurations.deckNudge.duration.inMilliseconds /
+        AppDurations.deckNudgeCycle.inMilliseconds;
+
+    return TweenSequence<double>(<TweenSequenceItem<double>>[
+      TweenSequenceItem<double>(
+        tween: Tween<double>(begin: 0, end: 1),
+        weight: 1,
+      ),
+      TweenSequenceItem<double>(
+        tween: Tween<double>(begin: 1, end: 0),
+        weight: 1,
+      ),
+    ]).animate(
+      CurvedAnimation(
+        parent: _nudge,
+        curve: Interval(
+          begin,
+          begin + nudgeFraction,
+          curve: AppDurations.deckNudge.curve,
+        ),
+      ),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Reduced motion: the stack simply stands still. This is decoration, and
+    // decoration is what the setting switches off (`design_tokens.md` §6).
+    if (context.reduceMotion) {
+      _nudge.stop();
+      _nudge.value = 0;
+    } else if (!_nudge.isAnimating) {
+      _nudge.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _nudge.dispose();
+    super.dispose();
+  }
 
   Future<void> _open() async {
     // A second tap while the transition runs would push two study screens.
@@ -61,47 +124,57 @@ class _HomeDeckState extends State<HomeDeck> {
         duration: AppDurations.pressFeedback.duration,
         curve: AppDurations.pressFeedback.curve,
         child: Padding(
-          // Room for the layers peeking out below the top card, plus the
-          // between-sections gap: without it the deck fills the screen edge to
-          // edge and the bottom of the stack is clipped by the Expanded above.
+          // Room above for the layers that peek out, plus the between-sections gap
+          // below; without it the deck fills the screen edge to edge and the top of
+          // the stack is clipped by the Expanded around it.
           padding: const EdgeInsets.only(
-            top: AppSpacing.lg,
-            bottom: AppSpacing.xxl,
+            top: AppSpacing.xxl,
+            bottom: AppSpacing.lg,
           ),
           child: AspectRatio(
             aspectRatio: AppSpacing.cardAspectRatio,
-            child: Stack(
-              alignment: Alignment.center,
-              children: <Widget>[
-                const DeckCardLayer(
-                  offsetY: AppSpacing.md + AppSpacing.xs,
-                  scale: 0.92,
-                  opacity: 0.45,
-                  isTop: false,
-                ),
-                const DeckCardLayer(
-                  offsetY: AppSpacing.sm,
-                  scale: 0.96,
-                  opacity: 0.7,
-                  isTop: false,
-                ),
-                Hero(
-                  tag: HomeDeck.heroTag,
-                  child: DeckCardLayer(
-                    offsetY: 0,
-                    scale: 1,
-                    opacity: 1,
-                    isTop: true,
-                    child: Text(
-                      context.l10n.homeStartButton,
-                      textAlign: TextAlign.center,
-                      style: AppTypography.button.copyWith(
-                        color: context.colors.primary,
-                      ),
+            child: AnimatedBuilder(
+              animation: _nudge,
+              builder: (BuildContext context, Widget? child) {
+                return Stack(
+                  alignment: Alignment.center,
+                  children: <Widget>[
+                    DeckCardLayer(
+                      offsetY:
+                          _thirdLayerOffset - _thirdRise.value * AppSpacing.xs,
+                      scale: 0.92,
+                      opacity: 0.45,
+                      isTop: false,
+                    ),
+                    DeckCardLayer(
+                      offsetY:
+                          _secondLayerOffset -
+                          _secondRise.value * AppSpacing.xs,
+                      scale: 0.96,
+                      opacity: 0.7,
+                      isTop: false,
+                    ),
+                    // The top card never moves: the caption on it must not shake.
+                    child!,
+                  ],
+                );
+              },
+              child: Hero(
+                tag: HomeDeck.heroTag,
+                child: DeckCardLayer(
+                  offsetY: 0,
+                  scale: 1,
+                  opacity: 1,
+                  isTop: true,
+                  child: Text(
+                    context.l10n.homeStartButton,
+                    textAlign: TextAlign.center,
+                    style: AppTypography.button.copyWith(
+                      color: context.colors.primary,
                     ),
                   ),
                 ),
-              ],
+              ),
             ),
           ),
         ),

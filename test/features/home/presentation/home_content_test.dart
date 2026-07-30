@@ -138,6 +138,87 @@ void main() {
       expect(find.text('Начать изучение'), findsOneWidget);
     });
 
+    testWidgets('the layers behind the top card peek out above it', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrap(
+          HomeDeck(onOpen: () async {}),
+          state: const StatisticsLoaded(stats: VocabularyStats.empty()),
+        ),
+      );
+
+      final List<DeckCardLayer> layers = tester
+          .widgetList<DeckCardLayer>(find.byType(DeckCardLayer))
+          .toList();
+      final Iterable<DeckCardLayer> behind = layers.where(
+        (DeckCardLayer layer) => !layer.isTop,
+      );
+
+      // Negative means up. The top card stays at zero.
+      expect(behind, hasLength(2));
+      expect(
+        behind.every((DeckCardLayer layer) => layer.offsetY < 0),
+        isTrue,
+      );
+      expect(
+        layers.singleWhere((DeckCardLayer layer) => layer.isTop).offsetY,
+        0,
+      );
+    });
+
+    testWidgets('the stack nudges upwards over time', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrap(
+          HomeDeck(onOpen: () async {}),
+          state: const StatisticsLoaded(stats: VocabularyStats.empty()),
+        ),
+      );
+
+      double offsetOfDeepestLayer() {
+        return tester
+            .widgetList<DeckCardLayer>(find.byType(DeckCardLayer))
+            .where((DeckCardLayer layer) => !layer.isTop)
+            .map((DeckCardLayer layer) => layer.offsetY)
+            .reduce((double a, double b) => a < b ? a : b);
+      }
+
+      final double atRest = offsetOfDeepestLayer();
+      await tester.pump(const Duration(milliseconds: 190));
+      final double midNudge = offsetOfDeepestLayer();
+
+      // Mid-nudge the card sits higher than at rest — the invitation to tap.
+      expect(midNudge, lessThan(atRest));
+
+      await tester.pump(const Duration(milliseconds: 2600));
+    });
+
+    testWidgets('reduced motion keeps the stack still', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrap(
+          HomeDeck(onOpen: () async {}),
+          state: const StatisticsLoaded(stats: VocabularyStats.empty()),
+          disableAnimations: true,
+        ),
+      );
+
+      List<double> offsets() {
+        return tester
+            .widgetList<DeckCardLayer>(find.byType(DeckCardLayer))
+            .map((DeckCardLayer layer) => layer.offsetY)
+            .toList();
+      }
+
+      final List<double> before = offsets();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(offsets(), before);
+    });
+
     testWidgets('a second tap during the transition is ignored', (
       WidgetTester tester,
     ) async {
@@ -163,7 +244,9 @@ void main() {
       // Two study screens on a double tap is the failure this guards against.
       expect(opened, 1);
 
-      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      // pump, not pumpAndSettle: the deck nudges forever by design, so there is
+      // no settled state to wait for.
+      await tester.pump(const Duration(milliseconds: 400));
     });
   });
 

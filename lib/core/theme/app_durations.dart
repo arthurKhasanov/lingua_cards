@@ -82,6 +82,21 @@ final class AppDurations {
     Curves.easeInOutCubic,
   );
 
+  /// One nudge of the cards behind the top one: up and back.
+  ///
+  /// An invitation to the gesture, not feedback to it — which is why it is the
+  /// cards behind that move and never the top one carrying the caption.
+  static const AppMotion deckNudge = AppMotion(
+    Duration(milliseconds: 380),
+    Curves.easeInOutCubic,
+  );
+
+  /// How often the nudge repeats: one movement, then stillness.
+  ///
+  /// Long on purpose. A stack that bounces continuously stops being an invitation
+  /// and becomes something to ignore.
+  static const Duration deckNudgeCycle = Duration(milliseconds: 2600);
+
   /// Home numbers counting up from zero.
   static const AppMotion counterRollUp = AppMotion(
     Duration(milliseconds: 900),
