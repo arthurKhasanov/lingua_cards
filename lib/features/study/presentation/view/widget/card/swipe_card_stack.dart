@@ -107,7 +107,10 @@ class _SwipeCardStackState extends State<SwipeCardStack> {
       children: <Widget>[
         CardSwiper(
           cardsCount: widget.cards.length,
-          numberOfCardsDisplayed: widget.cards.length > 1 ? 2 : 1,
+          // One card on screen. Two made the deck's own layers visible around the
+          // edges of the active card, and `screens.md` §2.3 describes a single
+          // card here — the stack belongs to home.
+          numberOfCardsDisplayed: 1,
           isLoop: false,
           padding: EdgeInsets.zero,
           // Percentage of card width that confirms an answer.

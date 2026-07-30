@@ -10,6 +10,10 @@ dependencies:
   auto_route: ^11.1.0
   bloc_concurrency: ^0.3.0
   confetti: ^0.8.0
+  # Ships the CupertinoIcons font. Without it every CupertinoIcons glyph renders as
+  # a box with a question mark — the streak flame, the word ticks and, worst of all,
+  # the verdict signs, which are the one thing explaining what a swipe means.
+  cupertino_icons: ^1.0.8
   equatable: ^2.1.0
   flutter:
     sdk: flutter

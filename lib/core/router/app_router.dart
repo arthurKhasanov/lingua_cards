@@ -21,7 +21,11 @@ class AppRouter extends RootStackRouter {
       transitionsBuilder: _liftTransition,
       duration: AppDurations.deckLift.duration,
       reverseDuration: AppDurations.deckLift.duration,
-      opaque: false,
+      // Opaque, so home stops being painted once the transition ends. With
+      // `opaque: false` its numbers and deck showed through the study screen —
+      // the gradient still comes from AppShell above the router, and the Scaffold
+      // stays transparent, so the two screens share a background without sharing
+      // a frame.
     ),
   ];
 

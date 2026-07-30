@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:lingua_cards/core/extensions/build_context_x.dart';
 import 'package:lingua_cards/core/theme/app_durations.dart';
@@ -78,24 +80,30 @@ class AnswerAlertHost extends StatefulWidget {
 
 class AnswerAlertHostState extends State<AnswerAlertHost> {
   Widget? _alert;
-  int _generation = 0;
+
+  /// The pending hide. Held in a field so it can be cancelled — leaving the screen
+  /// mid-plate used to leave a live timer behind, which a widget test caught as
+  /// "a Timer is still pending after the widget tree was disposed".
+  Timer? _hide;
 
   /// Shows [alert] for `alertHold` and then removes it. A new call replaces the
-  /// old plate instead of stacking a second one on top.
+  /// old plate instead of stacking a second one on top, and cancels the hide that
+  /// belonged to the previous one.
   void show(Widget alert) {
-    final int generation = ++_generation;
+    _hide?.cancel();
     setState(() => _alert = alert);
 
-    Future<void>.delayed(
-      AppDurations.alertHold + AppDurations.alertIn.duration,
-      () {
-        // Only the newest plate may clear the slot: an older timer firing late
-        // would wipe a plate that has just appeared.
-        if (mounted && generation == _generation) {
-          setState(() => _alert = null);
-        }
-      },
-    );
+    _hide = Timer(AppDurations.alertHold + AppDurations.alertIn.duration, () {
+      if (mounted) {
+        setState(() => _alert = null);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _hide?.cancel();
+    super.dispose();
   }
 
   @override
