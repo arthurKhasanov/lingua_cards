@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lingua_cards/core/extensions/build_context_x.dart';
+import 'package:lingua_cards/core/router/hero_tags.dart';
 import 'package:lingua_cards/core/theme/app_durations.dart';
 import 'package:lingua_cards/core/theme/app_spacing.dart';
 import 'package:lingua_cards/core/theme/app_typography.dart';
@@ -20,10 +21,6 @@ import 'package:lingua_cards/features/home/presentation/view/widget/deck/deck_ca
 /// without standing up a router.
 class HomeDeck extends StatefulWidget {
   const HomeDeck({required this.onOpen, super.key});
-
-  /// Shared by the top card and the study card, so the lift reads as "this card
-  /// became that card".
-  static const String heroTag = 'study-card';
 
   final Future<void> Function() onOpen;
 
@@ -169,7 +166,7 @@ class _HomeDeckState extends State<HomeDeck>
                 );
               },
               child: Hero(
-                tag: HomeDeck.heroTag,
+                tag: HeroTags.studyCard,
                 child: DeckCardLayer(
                   offsetY: 0,
                   scale: 1,

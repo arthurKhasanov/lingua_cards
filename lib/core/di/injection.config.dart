@@ -21,6 +21,8 @@ import 'package:lingua_cards/core/router/app_router.dart' as _i981;
 import 'package:lingua_cards/core/storage/hive_boxes.dart' as _i643;
 import 'package:lingua_cards/features/home/presentation/controller/bloc/statistics/statistics_bloc.dart'
     as _i46;
+import 'package:lingua_cards/features/study/presentation/controller/bloc/study/study_bloc.dart'
+    as _i469;
 import 'package:lingua_cards/features/vocabulary/application/repository/streak_repository.dart'
     as _i1018;
 import 'package:lingua_cards/features/vocabulary/application/repository/word_pool_repository.dart'
@@ -104,6 +106,15 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i46.StatisticsBloc>(
       () => _i46.StatisticsBloc(watchStats: gh<_i893.WatchStats>()),
+    );
+    gh.factory<_i469.StudyBloc>(
+      () => _i469.StudyBloc(
+        startRound: gh<_i353.StartRound>(),
+        restartRound: gh<_i75.RestartRound>(),
+        submitAnswer: gh<_i535.SubmitAnswer>(),
+        streaks: gh<_i1018.StreakRepository>(),
+        pools: gh<_i774.WordPoolRepository>(),
+      ),
     );
     return this;
   }
